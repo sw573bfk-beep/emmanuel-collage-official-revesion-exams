@@ -381,7 +381,8 @@
     if (d.leaderboard) {
       const L = d.leaderboard, lb = $('#lbStats'); lb.replaceChildren(
         stat(L.week ? '#' + L.week.rank : '—', L.week ? L.week.points + ' points this week' : 'no points this week yet'),
-        stat(L.all ? '#' + L.all.rank : '—', L.all ? L.all.points + ' points all time' : 'no points yet'));
+        stat(L.all ? '#' + L.all.rank : '—', (L.all ? L.all.points + ' points' : 'no points yet') + ' in the ' + (L.season || '') + ' season'),
+        stat(L.ever ? L.ever.points : 0, 'points all time (every year)'));
       if (!$('#lbHide')) { // 🙈 hide me from the leaderboard
         const b = el('button', 'btn quiet sm', ''); b.id = 'lbHide'; b.type = 'button'; b.style.alignSelf = 'flex-start'; const note = el('p', 'small muted', ''); note.id = 'lbHideNote'; note.style.margin = '0';
         b.onclick = async () => { b.disabled = true; const r = await fetch('/api/leaderboard/hide', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ hidden: b.dataset.h !== '1' }) }); const j = await r.json().catch(() => ({})); b.disabled = false; if (r.ok) paintHide(!!j.hidden); };

@@ -49,9 +49,12 @@ const ONLINE_SECS = 180; // friends count as online if seen in the last 3 minute
 const GAME_MSG = /^\[game:(\d{6}):(speed|treasure|parkour):(science|maths)\]$/; // a game invite sent from Play with friends
 
 // The leaderboard for this week (from Monday, Queensland time) or all time, and your place in it
+// 🏁 The "season" board starts fresh each school year. 'ever' (lifetime) is only used for rewards and the profile.
+export const SEASON_FROM = '2027-01-01', SEASON_NAME = '2027';
+const fromFor = (range, t, dow) => range === 'ever' ? '0000-00-00' : range === 'all' ? SEASON_FROM : dayKey(t - ((dow + 6) % 7) * 86400); // Monday (Queensland time)
 export async function leaderboard(env, me, range, admin, scope, year) {
   const t = now(); const dow = new Date((t + QLD) * 1000).getUTCDay();
-  const from = range === 'all' ? '0000-00-00' : dayKey(t - ((dow + 6) % 7) * 86400); // Monday (Queensland time)
+  const from = fromFor(range, t, dow);
   const [people, mins, pts] = await env.DB.batch([
     env.DB.prepare('SELECT id, username, in_stats, look, lb_hidden, year FROM users'),
     env.DB.prepare('SELECT user_id, SUM(seconds) AS s FROM daily WHERE day >= ? GROUP BY user_id').bind(from),
@@ -73,7 +76,7 @@ export async function leaderboard(env, me, range, admin, scope, year) {
   const mine = rows.find(r => r.id === me);
   const meUser = people.results.find(u => u.id === me);
   return {
-    range, from, total: rows.length,
+    range, from, season: SEASON_NAME, total: rows.length,
     top: rows.slice(0, 50).map(r => ({ rank: r.rank, id: r.id, name: r.name, year: r.year, look: r.look, points: r.points, minutes: r.minutes, correct: r.correct, booklet: r.booklet, me: r.id === me, hidden: r.hidden })),
     me: mine ? { rank: mine.rank, points: mine.points, minutes: mine.minutes, correct: mine.correct, booklet: mine.booklet } : null,
     leftOut: !meUser || !meUser.in_stats || admin, admin, year: year || null, myYear: meUser ? meUser.year || null : null, meHidden: !!(meUser && meUser.lb_hidden), scope: scope || 'all'
@@ -84,7 +87,7 @@ export async function leaderboard(env, me, range, admin, scope, year) {
 // Classes are ranked by AVERAGE points per student, so a small class can beat a big one.
 export async function classBoard(env, me, range, fromDay, toDay) {
   const t = now(), dow = new Date((t + QLD) * 1000).getUTCDay();
-  const from = fromDay || (range === 'all' ? '0000-00-00' : dayKey(t - ((dow + 6) % 7) * 86400)), to = toDay || '9999-99-99';
+  const from = fromDay || fromFor(range, t, dow), to = toDay || '9999-99-99';
   const [teachers, members, mins, pts] = await env.DB.batch([
     env.DB.prepare('SELECT id, username FROM users WHERE teacher = 1'),
     env.DB.prepare('SELECT ts.teacher_id AS t, ts.student_id AS s FROM teacher_students ts JOIN users u ON u.id = ts.student_id AND u.in_stats = 1'),

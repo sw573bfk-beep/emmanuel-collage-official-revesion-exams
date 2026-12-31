@@ -53,7 +53,7 @@ dialog.card-dlg::backdrop{background:rgb(10 14 30 / .5)}
 <body>
 <main class="wrap">
   <div class="brand"><span class="mark">EC Revisions</span><h1>🏆 Leaderboard</h1><p>Earn points by studying. Year 8 and Year 9 each have their own board (or see all years together). The top 50 are shown, and you can always see your own place.</p></div>
-  <div class="tabs2" role="tablist"><button type="button" role="tab" id="tWeek" class="on">This week</button><button type="button" role="tab" id="tAll">All time</button></div>
+  <div class="tabs2" role="tablist"><button type="button" role="tab" id="tWeek" class="on">This week</button><button type="button" role="tab" id="tAll">2027 season</button></div>
   <div class="scope yrs" role="group" aria-label="Which year"><button type="button" data-y="8">Year 8</button><button type="button" data-y="9">Year 9</button><button type="button" data-y="0">All years</button></div>
   <div class="scope" id="scopeRow" role="group" aria-label="Who to show"><button type="button" data-s="all" class="on">🌍 Everyone</button><button type="button" data-s="friends">👥 Friends</button><button type="button" data-s="classes">🏫 Classes</button></div>
   <section class="card stack" id="classCard" hidden>
@@ -74,7 +74,7 @@ dialog.card-dlg::backdrop{background:rgb(10 14 30 / .5)}
         Only 25 right answers per topic per day earn points, so mixing topics and trying harder questions is the fastest way up.</li>
       <li><b>1 point</b> for every booklet question you mark right.</li>
     </ul>
-    <p class="small muted">“This week” starts again every Monday (Queensland time), so everyone gets a fresh chance. “All time” keeps adding up.</p>
+    <p class="small muted">“This week” starts again every Monday (Queensland time), so everyone gets a fresh chance. “2027 season” adds up all year, starting fresh from 1 January 2027.</p>
   </details>
   <dialog class="card-dlg" id="cardDlg"><div class="pcard" id="cardBody"></div></dialog>
   <div class="row"><a class="btn quiet" href="/" id="back">← Home</a><a class="btn quiet" href="/chat/">💬 Chat</a></div>
@@ -95,7 +95,7 @@ dialog.card-dlg::backdrop{background:rgb(10 14 30 / .5)}
     let r; try { r = await fetch('/api/leaderboard/classes?range=' + range, { credentials: 'same-origin' }); } catch (e) { return; }
     if (r.status === 401) { location.replace('/?next=leaderboard'); return; }
     const d = await r.json(), box = $('#classBody'); box.replaceChildren();
-    $('#classTitle').textContent = '🏫 Class vs class ' + (range === 'week' ? 'this week' : 'of all time');
+    $('#classTitle').textContent = '🏫 Class vs class ' + (range === 'week' ? 'this week' : 'this season');
     if (!d.classes || !d.classes.length) { box.appendChild(el('p', 'muted', 'No classes yet. Teachers make a class by adding their students on the Teacher page, then their class shows up here.')); return; }
     d.classes.forEach(c => {
       const row = el('div', 'cls' + (c.mine ? ' me' : '')); row.appendChild(el('span', 'rk', c.rank <= 3 ? ['🥇', '🥈', '🥉'][c.rank - 1] : String(c.rank)));
@@ -114,7 +114,7 @@ dialog.card-dlg::backdrop{background:rgb(10 14 30 / .5)}
     const d = await r.json();
     if (!r.ok) { $('#loading').textContent = d.error || 'Couldn’t load the leaderboard.'; return; }
     $('#loading').hidden = true; $('#boardCard').hidden = false;
-    const when = range === 'week' ? 'this week' : 'of all time';
+    const when = range === 'week' ? 'this week' : 'this season';
     $('#boardTitle').textContent = (yr ? 'Year ' + yr + ': ' : '') + (scope === 'friends' ? 'you and your friends, ' : 'top 50 ') + when; $('#boardTitle').textContent = $('#boardTitle').textContent.charAt(0).toUpperCase() + $('#boardTitle').textContent.slice(1);
     $('#boardSub').textContent = d.total + (d.total === 1 ? ' studier' : ' studiers') + ' with points';
     const mine = $('#mine'); mine.innerHTML = ''; mine.hidden = false;
@@ -160,7 +160,7 @@ dialog.card-dlg::backdrop{background:rgb(10 14 30 / .5)}
       const av = el('span', 'av'); if (window.ecAv) window.ecAv(av, d.look, d.name);
       const h = el('h2', '', d.name); const tt = window.ecTitle && window.ecTitle(d.look);
       b.append(av, h); if (tt) b.append(tt);
-      b.append(el('p', 'small muted', '🏅 ' + d.count + ' reward' + (d.count === 1 ? '' : 's') + ' unlocked · #' + p.rank + ' ' + (range === 'week' ? 'this week' : 'of all time') + ' with ' + p.points + ' points'));
+      b.append(el('p', 'small muted', '🏅 ' + d.count + ' reward' + (d.count === 1 ? '' : 's') + ' unlocked · #' + p.rank + ' ' + (range === 'week' ? 'this week' : 'this season') + ' with ' + p.points + ' points'));
       if (d.pics.length) { const pics = el('div', 'pics'); d.pics.forEach(x => pics.append(el('span', '', ({ a_seed: '🌱', a_pizza: '🍕', a_cat: '🐱', a_fox: '🦊', a_dragon: '🐉', a_unicorn: '🦄', a_fire: '🔥', a_bolt: '⚡', a_volcano: '🌋', a_clock: '⏰', a_owl: '🦉', a_brain: '🧠', a_rocket: '🚀', a_memo: '📝', a_flag: '🏁', a_trophy: '🏆', a_map: '🗺️', a_blue: '📘', a_hands: '🤝', a_party: '🥳', a_crown: '👑', a_goat: '🐐' })[x] || ''))); b.append(el('span', 'small muted', 'Pictures unlocked'), pics); }
     }
     const c = el('button', 'btn quiet', 'Close'); c.type = 'button'; c.onclick = () => dlg.close(); b.append(c);

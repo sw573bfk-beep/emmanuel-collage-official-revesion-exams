@@ -51,7 +51,7 @@ import { HUGO } from './english/hugo.js';
 import playSciJs from '../public/play/sci.js';
 import playMathsJs from '../public/play/maths.js';
 import { checkText, checkName, checkPieces, checkWords, checkOwner } from './filter.js';
-import { handleCommunity, handleCommunityAdmin, addPoints, logBlocked, FAKE_NOTE, leaderboard } from './community.js';
+import { handleCommunity, handleCommunityAdmin, addPoints, logBlocked, FAKE_NOTE, leaderboard, SEASON_NAME } from './community.js';
 import { TOPICS as MATHS_TOPICS } from './gen/maths-game.js';
 import { TOPICS as SCI_TOPICS } from './gen/sci-game.js';
 import { handleGames } from './games.js';
@@ -410,7 +410,7 @@ async function handleApi(req, env, url) {
     let body; try { body = await readJson(req); } catch { return err(400, 'Bad request'); }
     // new accounts per device: plenty for a class signing up on one school network, but stops mass sign-ups
     const ik = await ipKey(req);
-    if (await overLimit(env, 'signup:' + ik, 40, 3600, false) || await overLimit(env, 'signupday:' + ik, 120, 86400, false)) return err(429, 'Lots of accounts have been made from here recently. Try again later.');
+    if (await overLimit(env, 'signup:' + ik, 200, 3600, false) || await overLimit(env, 'signupday:' + ik, 500, 86400, false)) return err(429, 'Lots of accounts have been made from here recently. Try again later.');
     const username = cleanName(body.username), password = String(body.password || '');
     if (!USERNAME_RE.test(username)) return err(400, 'Names are 2–30 characters: letters, numbers, spaces, apostrophes, dots, dashes or underscores.');
     const nameOk = checkName(username, env.ADMIN_USERNAME);
@@ -464,7 +464,7 @@ async function handleApi(req, env, url) {
       return json({ username: u.username }, 200, { 'set-cookie': await startSession(env, u.id, url, slotOf(req)) });
     }
     if (path === '/api/pw-help/request') {
-      if (await overLimit(env, 'pwreq:' + ik, 6, 86400, false) || await overLimit(env, 'pwreqd:' + dev, 3, 86400, false)) return err(429, 'You’ve sent a few requests today. Wait for Beau to answer.');
+      if (await overLimit(env, 'pwreq:' + ik, 60, 86400, false) || await overLimit(env, 'pwreqd:' + dev, 3, 86400, false)) return err(429, 'You’ve sent a few requests today. Wait for Beau to answer.');
       if (!u) return err(404, 'There’s no account called “' + name.slice(0, 30) + '”. Check the spelling (it’s the name you log in with).');
       if (!safe(u)) return err(403, 'Ask Beau directly to reset this account.');
       const msg = String(body.message || '').trim().slice(0, 200);
@@ -498,8 +498,9 @@ async function handleApi(req, env, url) {
     let body; try { body = await readJson(req); } catch { return err(400, 'Bad request'); }
     const username = cleanName(body.username), password = String(body.password || '');
     const ik = await ipKey(req);
-    // wrong passwords per device: a whole class can make typos, but nobody can keep guessing
-    if (await overLimit(env, 'loginfail:' + ik, 60, 900, false)) return err(429, 'Too many wrong tries from here. Wait 15 minutes and try again.');
+    // wrong passwords per internet address: a whole school on one Wi-Fi makes typos, but nobody can keep guessing
+    // (each account also locks for 5 minutes after 8 wrong tries)
+    if (await overLimit(env, 'loginfail:' + ik, 250, 900, false)) return err(429, 'Too many wrong tries from here. Wait 15 minutes and try again.');
     // their current name, or the name they had before Beau changed it
     const user = (await env.DB.prepare('SELECT * FROM users WHERE username = ?').bind(username).first()) || (await env.DB.prepare('SELECT * FROM users WHERE prev_name = ? COLLATE NOCASE').bind(username).first());
     if (!user) { await hashPassword(password, randomHex(16)); await hit(env, 'loginfail:' + ik); return err(401, 'Wrong username or password.'); }
@@ -717,13 +718,13 @@ async function handleApi(req, env, url) {
       B('🤝', 'Friendly', 'Make a friend', fr.results[0].n, 1)
     ];
     if (user.tester) badges.push(B('🧪', 'Official tester', 'Helped test EC Revisions', 1, 1));
-    const lbW = await leaderboard(env, me, 'week', isAdmin(user, env)), lb = { week: lbW.me, all: (await leaderboard(env, me, 'all', isAdmin(user, env))).me, hidden: lbW.meHidden };
+    const lbW = await leaderboard(env, me, 'week', isAdmin(user, env)), lb = { week: lbW.me, all: (await leaderboard(env, me, 'all', isAdmin(user, env))).me, ever: (await leaderboard(env, me, 'ever', isAdmin(user, env))).me, hidden: lbW.meHidden, season: SEASON_NAME };
     // 🎨 rewards: worked out from the same numbers, and anything unlocked before stays unlocked
     const role_ = staffRole(user, env), u0 = u.results[0], kept = savedRewards(u0.rewards);
     const SI = streakInfo(D);
     const rs = { correct: lb.all ? lb.all.correct : stats.correct, answered: stats.answered, streak, best: Math.max(SI.best, streak), days: SI.days, rolls: u0.rolls || 0, chDone: u0.ch_done || 0, hours, exams: stats.exams,
       explorer: Math.max(stats.tried.maths.size / allTopics('maths'), stats.tried.science.size / allTopics('science')) >= 1, booklet: stats.bookletDone, friends: fr.results[0].n,
-      points: lb.all ? lb.all.points : 0, weekRank: lb.week ? lb.week.rank : 0, allRank: lb.all ? lb.all.rank : 0, mathsCorrect: stats.bySubj.maths || 0, sciCorrect: stats.bySubj.science || 0,
+      points: lb.ever ? lb.ever.points : 0, weekRank: lb.week ? lb.week.rank : 0, allRank: lb.all ? lb.all.rank : 0, mathsCorrect: stats.bySubj.maths || 0, sciCorrect: stats.bySubj.science || 0,
       tester: user.tester, teacher: user.teacher, role: !!role_, owner: isAdmin(user, env) };
     // 🎲 lucky drops always count (from the drops table), even if a save ever missed one
     const DS = await dropSummary(env, me), saved0 = new Set(kept);
