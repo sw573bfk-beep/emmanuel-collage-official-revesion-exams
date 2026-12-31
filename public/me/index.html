@@ -214,7 +214,8 @@
         <div class="grid2">
           <form id="pwForm" class="stack" novalidate>
             <b>Change password</b>
-            <label class="f">Current password<input id="pwCur" type="password" autocomplete="current-password"></label>
+            <p class="msg good" id="pwResetNote" style="margin:0" hidden>🔑 Beau let you back in. Pick a new password below (you don’t need the old one), and write it down somewhere safe.</p>
+            <label class="f" id="pwCurWrap">Current password<input id="pwCur" type="password" autocomplete="current-password"></label>
             <label class="f">New password (8+ characters)<input id="pwNew" type="password" autocomplete="new-password"></label>
             <div id="pwMsg" class="msg" role="status" hidden></div>
             <button class="btn quiet" type="submit" style="align-self:flex-start">Change password</button>
@@ -481,6 +482,7 @@
 (async function () {
   const $ = s => document.querySelector(s), box = $('#pfYear'); if (!box) return;
   let me = null; try { const r = await fetch('/api/me', { credentials: 'same-origin' }); if (r.ok) me = await r.json(); } catch (e) { /* offline */ }
+  if (me && me.pwReset) { $('#pwResetNote').hidden = false; $('#pwCurWrap').hidden = true; setTimeout(() => { const f = $('#pwNew'); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); } }, 400); }
   if (!me || me.admin || me.teacher) { $('#yearSet').hidden = true; return; }
   const mark = v => { box.querySelectorAll('button').forEach(b => { const on = +b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); $('#ysNow').textContent = v ? 'Year ' + v : 'Not picked yet'; };
   mark(me.year);
@@ -498,7 +500,8 @@
   $('#pwForm').onsubmit = async e => {
     e.preventDefault(); const m = $('#pwMsg');
     const r = await post('/api/password', { current: $('#pwCur').value, next: $('#pwNew').value });
-    m.className = 'msg ' + (r.ok ? 'good' : 'bad'); m.textContent = r.ok ? 'Password changed. Other devices have been logged out.' : (r.data.error || 'Couldn’t change the password.'); m.hidden = false;
+    m.className = 'msg ' + (r.ok ? 'good' : 'bad'); m.textContent = r.ok ? (r.data.others ? 'Password changed. Other devices have been logged out.' : '✅ New password saved. Use it next time you log in.') : (r.data.error || 'Couldn’t change the password.'); m.hidden = false;
+    if (r.ok) { $('#pwResetNote').hidden = true; $('#pwCurWrap').hidden = false; }
     if (r.ok) { try { if (localStorage.getItem(LK.p) !== null) localStorage.setItem(LK.p, $('#pwNew').value); } catch (e2) { /* storage blocked */ } $('#pwCur').value = ''; $('#pwNew').value = ''; }
   };
   let armed = false;

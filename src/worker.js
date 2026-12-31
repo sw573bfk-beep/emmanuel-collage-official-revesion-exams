@@ -244,7 +244,7 @@ function flooding(req) {
   if (!w || t - w.start > 60000) { flood.set(ip, { start: t, n: 1 }); if (flood.size > 5000) flood.clear(); return false; }
   return ++w.n > 1500; // a whole class on one school network stays far below this
 }
-const SESSION_DAYS = 30, ADMIN_SESSION_DAYS = 7;
+const SESSION_DAYS = 30, ADMIN_SESSION_DAYS = 7, LAPTOP_ACCOUNTS = 2;
 // Today's (UTC day = from 10 am Queensland time) and this month's usage, from Cloudflare's analytics. Cached 2 minutes.
 let cfCache = { at: 0, v: null };
 async function cfUsage(env) {
@@ -357,9 +357,9 @@ async function startSession(env, userId, url, slot = 0, days = SESSION_DAYS) {
 }
 async function currentUser(req, env, slot = slotOf(req)) {
   const token = getCookie(req, sidName(slot)); if (!token || !/^[0-9a-f]{64}$/.test(token)) return null;
-  const row = await env.DB.prepare('SELECT u.id, u.username, u.prev_name, u.role, u.perms, u.tester, u.teacher, u.focus_until, u.look, u.rewards_new, u.news_seen, u.home_chips, u.year, u.arcade_ok, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?').bind(await sha256(token)).first();
+  const row = await env.DB.prepare('SELECT u.id, u.username, u.prev_name, u.role, u.perms, u.tester, u.teacher, u.focus_until, u.look, u.rewards_new, u.news_seen, u.home_chips, u.year, u.arcade_ok, u.pw_reset, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?').bind(await sha256(token)).first();
   if (!row || row.expires_at < now()) return null;
-  return { id: row.id, username: row.username, prevName: row.prev_name || null, role: row.role || null, perms: row.perms || null, tester: !!row.tester, teacher: !!row.teacher, focus_until: row.focus_until || 0, look: row.look || null, rewardsNew: row.rewards_new || null, newsSeen: row.news_seen || 0, homeChips: row.home_chips || null, year: row.year === 8 || row.year === 9 ? row.year : null, arcadeOk: !!row.arcade_ok, tokenHash: await sha256(token) };
+  return { pwReset: !!row.pw_reset, id: row.id, username: row.username, prevName: row.prev_name || null, role: row.role || null, perms: row.perms || null, tester: !!row.tester, teacher: !!row.teacher, focus_until: row.focus_until || 0, look: row.look || null, rewardsNew: row.rewards_new || null, newsSeen: row.news_seen || 0, homeChips: row.home_chips || null, year: row.year === 8 || row.year === 9 ? row.year : null, arcadeOk: !!row.arcade_ok, tokenHash: await sha256(token) };
 }
 // 🎉 look for newly unlocked rewards (at most every 90 seconds per person): after saving answers and while studying.
 // Same numbers as the profile, minus leaderboard ranks (those unlock when the profile or leaderboard is opened).
@@ -417,14 +417,14 @@ async function handleApi(req, env, url) {
     if (!nameOk.ok) { await logBlocked(env, null, 'new account name', 'name', username); return err(400, nameOk.message); }
     if (password.length < 8) return err(400, 'Passwords need at least 8 characters.');
     if (password.length > 200) return err(400, 'That password is too long.');
-    // one new account per browser (Beau can let a browser make more)
+    // two new accounts per browser (Beau can let a browser make more)
     const dev = deviceOf_(req);
     if (!dev) return err(400, 'Reload the page and try again.');
     const [made, allow] = await env.DB.batch([
       env.DB.prepare('SELECT username FROM users WHERE made_on = ? ORDER BY id').bind(dev),
       env.DB.prepare('SELECT extra FROM device_allow WHERE device = ?').bind(dev)
     ]);
-    if (made.results.length >= 1 + ((allow.results[0] || {}).extra || 0)) return err(403, 'An account has already been made on this laptop (' + made.results.map(r => r.username).join(', ') + '). Log in to it instead. If you need another account, ask Beau.');
+    if (made.results.length >= LAPTOP_ACCOUNTS + ((allow.results[0] || {}).extra || 0)) return err(403, 'This laptop has already made ' + made.results.length + ' accounts (' + made.results.map(r => r.username).join(', ') + '). Log in to one of those instead. Forgot the password? Tap “Forgot your password?”. Need another account? Ask Beau.');
     const exists = await env.DB.prepare('SELECT id FROM users WHERE username = ?').bind(username).first();
     if (exists) return err(409, 'That name is already taken. If two people share a name, add a last initial or a number (e.g. Sam Smith 2).');
     const year = +body.year === 8 || +body.year === 9 ? +body.year : null; // 🎓 the year they picked on the sign-up form
@@ -434,6 +434,64 @@ async function handleApi(req, env, url) {
     await env.DB.batch([env.DB.prepare('INSERT INTO rate_hits (k, at) VALUES (?, ?)').bind('signup:' + ik, now()), env.DB.prepare('INSERT INTO rate_hits (k, at) VALUES (?, ?)').bind('signupday:' + ik, now())]);
     const cookie = await startSession(env, res.meta.last_row_id, url, slotOf(req));
     return json({ username }, 201, { 'set-cookie': cookie });
+  }
+
+  // 🔑 Forgot password. A laptop only lists accounts linked to it (made or logged in on it).
+  // The laptop that MADE an account can reset it straight away; anywhere else, Beau accepts a request,
+  // which logs the waiting browser in so they can set a new password in Settings.
+  if (path.startsWith('/api/pw-help/') && method === 'POST') {
+    let body; try { body = await readJson(req); } catch { return err(400, 'Bad request'); }
+    const dev = deviceOf_(req); if (!dev) return err(400, 'Reload the page and try again.');
+    const ik = await ipKey(req);
+    const safe = u => u && !isAdmin(u, env) && !staffRole(u, env) && !u.teacher; // Beau, helpers and teachers ask Beau directly
+    if (path === '/api/pw-help/accounts') {
+      if (await overLimit(env, 'pwlist:' + dev, 30, 3600)) return err(429, 'Too many tries. Wait a bit and try again.');
+      const rows = (await env.DB.prepare('SELECT u.id, u.username, u.role, u.teacher, u.made_on, MAX(d.last_seen) AS seen FROM users u LEFT JOIN user_devices d ON d.user_id = u.id AND d.device = ?1 WHERE u.made_on = ?1 OR d.device = ?1 GROUP BY u.id ORDER BY (u.made_on = ?1) DESC, seen DESC LIMIT 12').bind(dev).all()).results;
+      return json({ accounts: rows.filter(safe).map(r => ({ name: r.username, made: r.made_on === dev })) });
+    }
+    const name = cleanName(body.name);
+    const u = await env.DB.prepare('SELECT id, username, role, teacher, made_on FROM users WHERE username = ?').bind(name).first();
+    if (path === '/api/pw-help/self') {
+      if (await overLimit(env, 'pwself:' + dev, 5, 86400)) return err(429, 'Too many resets on this laptop today. Ask Beau instead.');
+      if (!safe(u) || u.made_on !== dev) return err(403, 'Only the laptop that made this account can reset it here. Send Beau a request instead.');
+      const pw = String(body.password || ''); if (pw.length < 8 || pw.length > 200) return err(400, 'Passwords need at least 8 characters.');
+      const salt = randomHex(16);
+      await env.DB.batch([
+        env.DB.prepare('UPDATE users SET pass_hash = ?, salt = ?, pw_reset = 0, failed_logins = 0, locked_until = 0, last_login = ?, login_count = login_count + 1, last_seen = ? WHERE id = ?').bind(await hashPassword(pw, salt), salt, now(), now(), u.id),
+        env.DB.prepare("INSERT INTO pw_requests (user_id, device, linked, status, created_at, decided_at) VALUES (?, ?, 2, 'self', ?, ?)").bind(u.id, dev, now(), now())
+      ]);
+      await seenOn(env, u.id, dev);
+      return json({ username: u.username }, 200, { 'set-cookie': await startSession(env, u.id, url, slotOf(req)) });
+    }
+    if (path === '/api/pw-help/request') {
+      if (await overLimit(env, 'pwreq:' + ik, 6, 86400, false) || await overLimit(env, 'pwreqd:' + dev, 3, 86400, false)) return err(429, 'You’ve sent a few requests today. Wait for Beau to answer.');
+      if (!u) return err(404, 'There’s no account called “' + name.slice(0, 30) + '”. Check the spelling (it’s the name you log in with).');
+      if (!safe(u)) return err(403, 'Ask Beau directly to reset this account.');
+      const msg = String(body.message || '').trim().slice(0, 200);
+      if (msg.length < 3) return err(400, 'Write a short message so Beau knows it’s you.');
+      const ok = checkText(msg); if (!ok.ok) return err(400, ok.message);
+      const linked = u.made_on === dev ? 2 : (await env.DB.prepare('SELECT 1 FROM user_devices WHERE user_id = ? AND device = ?').bind(u.id, dev).first()) ? 1 : 0;
+      const token = randomHex(32);
+      await env.DB.prepare("UPDATE pw_requests SET status = 'gone', decided_at = ? WHERE user_id = ? AND device = ? AND status = 'new'").bind(now(), u.id, dev).run();
+      const r = await env.DB.prepare("INSERT INTO pw_requests (token_hash, user_id, device, linked, message, status, created_at) VALUES (?, ?, ?, ?, ?, 'new', ?)").bind(await sha256(token), u.id, dev, linked, msg, now()).run();
+      await env.DB.batch([env.DB.prepare('INSERT INTO rate_hits (k, at) VALUES (?, ?)').bind('pwreq:' + ik, now()), env.DB.prepare('INSERT INTO rate_hits (k, at) VALUES (?, ?)').bind('pwreqd:' + dev, now())]);
+      return json({ id: r.meta.last_row_id, token, name: u.username });
+    }
+    if (path === '/api/pw-help/status') {
+      const token = String(body.token || ''); if (!/^[0-9a-f]{64}$/.test(token)) return err(400, 'Bad request');
+      const q = await env.DB.prepare('SELECT id, user_id, status, created_at FROM pw_requests WHERE id = ? AND token_hash = ?').bind(+body.id || 0, await sha256(token)).first();
+      if (!q || q.status === 'gone' || q.status === 'used') return json({ status: 'gone' });
+      if (q.status === 'new' && now() - q.created_at > 3 * 86400) return json({ status: 'old' });
+      if (q.status !== 'ok') return json({ status: q.status });
+      // accepted: log this browser in once; they must set a new password in Settings
+      const done = await env.DB.prepare("UPDATE pw_requests SET status = 'used' WHERE id = ? AND status = 'ok'").bind(q.id).run();
+      if (!done.meta.changes) return json({ status: 'gone' });
+      const who = await env.DB.prepare('SELECT username FROM users WHERE id = ?').bind(q.user_id).first(); if (!who) return json({ status: 'gone' });
+      await env.DB.prepare('UPDATE users SET pw_reset = 1, failed_logins = 0, locked_until = 0, last_login = ?, login_count = login_count + 1, last_seen = ? WHERE id = ?').bind(now(), now(), q.user_id).run();
+      await seenOn(env, q.user_id, dev);
+      return json({ status: 'ok', username: who.username }, 200, { 'set-cookie': await startSession(env, q.user_id, url, slotOf(req)) });
+    }
+    return err(404, 'Not found');
   }
 
   if (path === '/api/login' && method === 'POST') {
@@ -480,7 +538,7 @@ async function handleApi(req, env, url) {
     if (!isAdmin(user, env)) await seenOn(env, user.id, deviceOf_(req));
     const rows = await env.DB.prepare('SELECT subject, updated_at FROM progress WHERE user_id = ?').bind(user.id).all();
     const staffish = isAdmin(user, env) || !!user.teacher;
-    return json({ year: user.year, needYear: !user.year && !staffish, arcade: canArcade(user, env), username: user.username, prevName: user.prevName, admin: isAdmin(user, env), role: staffRole(user, env), perms: [...permSet(user, env)], tester: user.tester, teacher: user.teacher, homeChips: (() => { try { return user.homeChips ? JSON.parse(user.homeChips) : null; } catch { return null; } })(), subjects: Object.fromEntries((rows.results || []).map(r => [r.subject, r.updated_at])) });
+    return json({ pwReset: user.pwReset, year: user.year, needYear: !user.year && !staffish, arcade: canArcade(user, env), username: user.username, prevName: user.prevName, admin: isAdmin(user, env), role: staffRole(user, env), perms: [...permSet(user, env)], tester: user.tester, teacher: user.teacher, homeChips: (() => { try { return user.homeChips ? JSON.parse(user.homeChips) : null; } catch { return null; } })(), subjects: Object.fromEntries((rows.results || []).map(r => [r.subject, r.updated_at])) });
   }
   // 🎓 pick (or change) your own school year
   if (path === '/api/me/year' && method === 'POST') {
@@ -907,12 +965,13 @@ async function handleApi(req, env, url) {
   if (path === '/api/password' && method === 'POST') {
     let body; try { body = await readJson(req); } catch { return err(400, 'Bad request'); }
     const row = await env.DB.prepare('SELECT pass_hash, salt FROM users WHERE id = ?').bind(user.id).first();
-    if (!safeEqual(await hashPassword(String(body.current || ''), row.salt), row.pass_hash)) return err(401, 'Your current password is wrong.');
+    if (!user.pwReset && !safeEqual(await hashPassword(String(body.current || ''), row.salt), row.pass_hash)) return err(401, 'Your current password is wrong.');
     const next = String(body.next || ''); if (next.length < 8 || next.length > 200) return err(400, 'Passwords need at least 8 characters.');
     const salt = randomHex(16);
-    await env.DB.prepare('UPDATE users SET pass_hash = ?, salt = ? WHERE id = ?').bind(await hashPassword(next, salt), salt, user.id).run();
-    await env.DB.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?').bind(user.id, user.tokenHash).run();
-    return json({ ok: true });
+    await env.DB.prepare('UPDATE users SET pass_hash = ?, salt = ?, pw_reset = 0 WHERE id = ?').bind(await hashPassword(next, salt), salt, user.id).run();
+    // after a forgot-password reset, other devices stay logged in (Beau's choice); a normal change logs them out
+    if (!user.pwReset) await env.DB.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?').bind(user.id, user.tokenHash).run();
+    return json({ ok: true, others: !user.pwReset });
   }
   if (path === '/api/delete-account' && method === 'POST') {
     let body; try { body = await readJson(req); } catch { return err(400, 'Bad request'); }
@@ -1080,12 +1139,13 @@ async function handleAdmin(req, env, path, method, me, role = 'owner', P = new S
   const ina = await handleInsightsAdmin(req, env, url); if (ina) return ina; // 📈 Beau only (helpers are stopped above)
   // 📌 Beau's home-screen shortcuts: who's on, new feedback and unread messages (small and quick)
   if (path === '/api/admin/pulse' && method === 'GET') {
-    const [on, fb, msg] = await env.DB.batch([
+    const [on, fb, msg, pw] = await env.DB.batch([
       env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE last_seen >= ? AND last_subject IS NOT NULL AND in_stats = 1').bind(t - 120),
       env.DB.prepare("SELECT COUNT(*) AS n FROM feedback WHERE status = 'new'"),
-      env.DB.prepare('SELECT COUNT(*) AS n FROM messages WHERE from_admin = 0 AND read_at IS NULL')
+      env.DB.prepare('SELECT COUNT(*) AS n FROM messages WHERE from_admin = 0 AND read_at IS NULL'),
+      env.DB.prepare("SELECT COUNT(*) AS n FROM pw_requests WHERE status = 'new' AND created_at > ?").bind(t - 3 * 86400)
     ]);
-    return json({ online: on.results[0].n || 0, feedbackNew: fb.results[0].n || 0, unread: msg.results[0].n || 0 });
+    return json({ online: on.results[0].n || 0, feedbackNew: fb.results[0].n || 0, unread: msg.results[0].n || 0, pwNew: pw.results[0].n || 0 });
   }
   if (path === '/api/admin/overview' && method === 'GET') {
     const since30 = dayKey(t - 29 * 86400), since7 = dayKey(t - 6 * 86400);
@@ -1328,6 +1388,11 @@ async function handleAdmin(req, env, path, method, me, role = 'owner', P = new S
     await env.DB.prepare('UPDATE broadcasts SET ends_at = ?, stopped_at = ? WHERE ends_at > ?').bind(t, t, t).run();
     await liveNotice(env, true); return json({ ok: true });
   }
+  if (path === '/api/admin/pw-requests' && method === 'GET') {
+    if (role !== 'owner') return err(403, 'Only Beau can do this.');
+    const rows = await env.DB.prepare("SELECT q.id, q.linked, q.message, q.status, q.created_at, q.decided_at, u.id AS uid, u.username, u.last_seen, (SELECT COUNT(*) FROM users m WHERE m.made_on = q.device) AS laptopAccounts FROM pw_requests q JOIN users u ON u.id = q.user_id WHERE q.status = 'new' OR q.created_at > ? ORDER BY (q.status = 'new') DESC, q.id DESC LIMIT 60").bind(now() - 14 * 86400).all();
+    return json({ requests: rows.results.map(r => ({ id: r.id, userId: r.uid, name: r.username, linked: r.linked, message: r.message, status: r.status, at: r.created_at, decidedAt: r.decided_at, lastSeen: r.last_seen, old: r.status === 'new' && now() - r.created_at > 3 * 86400 })) });
+  }
   if (path === '/api/admin/arcade' && method === 'GET') {
     const rows = await env.DB.prepare('SELECT id, username FROM users WHERE arcade_ok = 1 ORDER BY username COLLATE NOCASE').all();
     return json({ allowed: rows.results.map(r => ({ id: r.id, name: r.username })) });
@@ -1379,6 +1444,13 @@ async function handleAdmin(req, env, path, method, me, role = 'owner', P = new S
     const r = await env.DB.prepare('UPDATE users SET year = ? WHERE id = ?').bind(y, id).run();
     if (!r.meta.changes) return err(404, 'No such user');
     return json({ ok: true, year: y });
+  }
+  // 🔑 accept or turn down a forgot-password request (Beau only)
+  if (path === '/api/admin/pw-decide') {
+    if (role !== 'owner') return err(403, 'Only Beau can do this.');
+    const r = await env.DB.prepare("UPDATE pw_requests SET status = ?, decided_at = ? WHERE id = ? AND status = 'new'").bind(body.ok ? 'ok' : 'no', now(), +body.id || 0).run();
+    if (!r.meta.changes) return err(409, 'That request was already answered.');
+    return json({ ok: true });
   }
   // ⚡ let someone play Neon Rush (Beau only: it isn't in NEEDS)
   if (path === '/api/admin/arcade-allow') {

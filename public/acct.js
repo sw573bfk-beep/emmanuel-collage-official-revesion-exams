@@ -41,10 +41,11 @@
     const h = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
     h.set('x-ec-acct', String(slot)); h.set('x-ec-device', device);
     const path = new URL(url, location.href).pathname, who0 = getWho();
-    if (who0 && path !== '/api/login' && path !== '/api/signup') h.set('x-ec-who', encodeURIComponent(who0));
+    const logsIn = path === '/api/login' || path === '/api/signup' || path === '/api/pw-help/self' || path === '/api/pw-help/status'; // 🔑 forgot-password can log you in too
+    if (who0 && !logsIn) h.set('x-ec-who', encodeURIComponent(who0));
     init.headers = h;
     const res = realFetch(input, init);
-    if (path === '/api/login' || path === '/api/signup') return res.then(async r => { if (r.ok) { try { setWho((await r.clone().json()).username); } catch (e) { /* no body */ } } return r; });
+    if (logsIn) return res.then(async r => { if (r.ok) { try { const j = await r.clone().json(); if (j.username) setWho(j.username); } catch (e) { /* no body */ } } return r; });
     if (path === '/api/logout' || path === '/api/delete-account') return res.then(r => { if (r.ok) setWho(''); return r; });
     if (path === '/api/me') return res.then(async r => {
       if (!r.ok) return r;
