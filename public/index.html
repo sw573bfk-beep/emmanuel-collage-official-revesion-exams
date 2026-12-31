@@ -112,6 +112,7 @@ a.chip{text-decoration:none}a.chip:hover{border-color:var(--accent);color:var(--
 .linkbtn{background:none;border:0;padding:4px 0;color:var(--accent);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;align-self:flex-start}
 .pwaccts{display:flex;flex-direction:column;gap:8px}.pwaccts button{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}.pwaccts button[aria-checked=true]{border-color:var(--accent);background:var(--accent-soft,rgba(36,83,214,.08))}.pwaccts .tag{font-size:.8125rem;font-weight:500;color:var(--muted)}
 .pwwait{display:flex;align-items:center;gap:8px}.spin{width:16px;height:16px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:pwspin 1s linear infinite;flex:none}@keyframes pwspin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.pwtell{padding:10px 12px;border-radius:10px;border:2px solid var(--accent);background:var(--accent-soft,rgba(36,83,214,.08))}
 .pwnote{display:block;text-decoration:none;color:var(--ink);border:2px solid var(--pen,#b3261e);background:var(--pen-soft,#fdecea)}
 .archive{padding:0;overflow:hidden}.ar-head{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font:inherit;color:var(--ink);background:none;border:0;padding:16px 18px;cursor:pointer}
 .ar-head:hover{background:var(--card-2,#f3f5f9)}.ar-ic{font-size:1.6rem}.ar-tx{flex:1;display:flex;flex-direction:column;gap:2px}.ar-car{transition:transform .2s;color:var(--muted)}.ar-head[aria-expanded="true"] .ar-car{transform:rotate(180deg)}
@@ -184,10 +185,12 @@ a.chip{text-decoration:none}a.chip:hover{border-color:var(--accent);color:var(--
         <p style="margin:0">This laptop didn’t make <b class="pwWho"></b>, so Beau needs to check it’s really you.</p>
         <label class="f">What happened? (Beau reads this)<textarea id="pwMsgIn" rows="3" maxlength="200" placeholder="e.g. I forgot my password over the holidays. I’m in 9B."></textarea></label>
         <p class="small muted" style="margin:0">When Beau accepts, this laptop logs you in. Then set a new password in Settings.</p>
+        <p class="pwtell" style="margin:0">🗣️ <b>Tell Beau about this</b> (at school or in a message) so Beau knows it’s really you. Requests from someone Beau hasn’t heard from may be turned down.</p>
         <button class="btn" type="submit" id="pwReqBtn">Send to Beau</button>
       </form>
       <div class="stack" id="pwWait" hidden>
         <p class="pwwait" style="margin:0"><span class="spin" aria-hidden="true"></span><span><b>Waiting for Beau</b> to accept your request for <b class="pwWho"></b>.</span></p>
+        <p class="pwtell" style="margin:0">🗣️ <b>Now tell Beau about this</b> (at school or in a message) so Beau knows it’s really you. Beau may turn down a request nobody has mentioned.</p>
         <p class="muted" style="margin:0">Keep this page open, or come back to it later <b>on this laptop</b>. As soon as Beau accepts, you’ll be logged in and taken to Settings to pick a new password.</p>
         <div class="row"><button class="btn quiet sm" type="button" id="pwCancel">Cancel request</button></div>
       </div>
