@@ -2721,7 +2721,9 @@ function go(view, after) {
   if (location.hash.slice(1) === view) show(view, true); else { rendered[view] = false; location.hash = view; }
   if (after) setTimeout(after, 60);
 }
-window.addEventListener('hashchange', () => { show(location.hash.slice(1)); window.scrollTo(0, 0); });
+// 🔍 /maths/#learn-ID (from search) opens that topic's notes; #practice-ID opens Practice on it
+const deepLink = () => { const m = /^(learn|practice)-([A-Za-z0-9]+)$/.exec(location.hash.slice(1)); if (!m) return false; if (m[1] === 'learn' && typeof openLearn === 'function') openLearn(m[2]); else if (m[1] === 'practice' && typeof openPractice === 'function') openPractice(m[2]); else return false; return true; };
+window.addEventListener('hashchange', () => { if (deepLink()) return; show(location.hash.slice(1)); window.scrollTo(0, 0); });
 
 /* ================= HOME ================= */
 function confButtons(key, storeObj, storeName, labels = ['Not yet', 'Nearly', 'Got it']) {
@@ -3609,7 +3611,7 @@ RENDER.last = () => {
 
 /* ================= theme + boot ================= */
 // /maths/#practice-7I (from the profile) opens Practice on that topic
-const boot = () => { const pm = /^practice-([A-Za-z0-9]+)$/.exec(location.hash.slice(1)); if (pm && typeof openPractice === 'function') { openPractice(pm[1]); return; } let last = ''; try { last = localStorage.getItem('ec-last:maths') || ''; } catch (e) { /* storage blocked */ }
+const boot = () => { if (deepLink()) return; let last = ''; try { last = localStorage.getItem('ec-last:maths') || ''; } catch (e) { /* storage blocked */ }
   if (!location.hash && last && last !== 'home' && last !== 'skill' && VIEWS.includes(last)) { location.hash = last; return; } // ↩️ pick up where you left off
   show(location.hash.slice(1) || 'home'); };
 if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(boot); else boot();

@@ -20,6 +20,7 @@
 .mine .pts div{display:flex;flex-direction:column}
 .mine .pts b{font-size:1.25rem}
 .tablewrap{overflow-x:auto}
+.yrs[hidden]{display:none}.ytag{display:inline-block;margin-left:6px;font-size:.75rem;font-weight:700;border-radius:999px;padding:1px 7px;background:var(--accent-soft);color:var(--accent);vertical-align:middle}
 table{width:100%;border-collapse:collapse;font-size:1rem}
 th,td{padding:11px 10px;border-bottom:1px solid var(--rule);text-align:left;white-space:nowrap}
 th{font-size:.875rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -51,9 +52,10 @@ dialog.card-dlg::backdrop{background:rgb(10 14 30 / .5)}
 </head>
 <body>
 <main class="wrap">
-  <div class="brand"><span class="mark">EC Revisions</span><h1>🏆 Leaderboard</h1><p>Earn points by studying. The top 50 studiers are shown, and you can always see your own place.</p></div>
+  <div class="brand"><span class="mark">EC Revisions</span><h1>🏆 Leaderboard</h1><p>Earn points by studying. Year 8 and Year 9 each have their own board (or see all years together). The top 50 are shown, and you can always see your own place.</p></div>
   <div class="tabs2" role="tablist"><button type="button" role="tab" id="tWeek" class="on">This week</button><button type="button" role="tab" id="tAll">All time</button></div>
-  <div class="scope" role="group" aria-label="Who to show"><button type="button" data-s="all" class="on">🌍 Everyone</button><button type="button" data-s="friends">👥 Friends</button><button type="button" data-s="classes">🏫 Classes</button></div>
+  <div class="scope yrs" role="group" aria-label="Which year"><button type="button" data-y="8">Year 8</button><button type="button" data-y="9">Year 9</button><button type="button" data-y="0">All years</button></div>
+  <div class="scope" id="scopeRow" role="group" aria-label="Who to show"><button type="button" data-s="all" class="on">🌍 Everyone</button><button type="button" data-s="friends">👥 Friends</button><button type="button" data-s="classes">🏫 Classes</button></div>
   <section class="card stack" id="classCard" hidden>
     <div class="row" style="justify-content:space-between"><h3 id="classTitle">🏫 Class vs class</h3><span class="small muted">Ranked by average points per student</span></div>
     <div id="classBody"></div>
@@ -83,8 +85,10 @@ dialog.card-dlg::backdrop{background:rgb(10 14 30 / .5)}
   const from = new URLSearchParams(location.search).get('from');
   if (from === 'maths' || from === 'science') { $('#back').href = '/' + from + '/'; $('#back').textContent = 'Back to ' + (from === 'maths' ? 'Maths' : 'Science'); }
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  let range = 'week', scope = 'all';
-  document.querySelectorAll('.scope button').forEach(b => b.onclick = () => { scope = b.dataset.s; document.querySelectorAll('.scope button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); load(); });
+  let range = 'week', scope = 'all', yr = -1; // 🎓 -1 = not known yet: starts on your own year
+  const drawYr = () => document.querySelectorAll('.yrs button').forEach(x => { const on = +x.dataset.y === yr; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+  document.querySelectorAll('.yrs button').forEach(b => b.onclick = () => { yr = +b.dataset.y; drawYr(); load(); });
+  document.querySelectorAll('#scopeRow button').forEach(b => b.onclick = () => { scope = b.dataset.s; document.querySelectorAll('#scopeRow button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); load(); });
   // 🏫 class vs class (classes are made by teachers on their Teacher page)
   async function loadClasses() {
     $('#boardCard').hidden = true; $('#mine').hidden = true; $('#classCard').hidden = false; $('#loading').hidden = true;
@@ -101,18 +105,22 @@ dialog.card-dlg::backdrop{background:rgb(10 14 30 / .5)}
     });
   }
   async function load() {
+    if (yr === -1) { const j = window.ecLive ? await window.ecLive() : null; yr = j && j.me && j.me.year ? j.me.year : 0; drawYr(); }
+    document.querySelector('.yrs').hidden = scope === 'classes';
     if (scope === 'classes') return loadClasses();
     $('#classCard').hidden = true;
-    let r; try { r = await fetch('/api/leaderboard?range=' + range + (scope === 'friends' ? '&scope=friends' : ''), { credentials: 'same-origin' }); } catch (e) { $('#loading').textContent = 'Can’t reach the server. Check your connection and reload.'; return; }
+    let r; try { r = await fetch('/api/leaderboard?range=' + range + (scope === 'friends' ? '&scope=friends' : '') + (yr ? '&year=' + yr : ''), { credentials: 'same-origin' }); } catch (e) { $('#loading').textContent = 'Can’t reach the server. Check your connection and reload.'; return; }
     if (r.status === 401) { location.replace('/?next=leaderboard'); return; }
     const d = await r.json();
     if (!r.ok) { $('#loading').textContent = d.error || 'Couldn’t load the leaderboard.'; return; }
     $('#loading').hidden = true; $('#boardCard').hidden = false;
     const when = range === 'week' ? 'this week' : 'of all time';
-    $('#boardTitle').textContent = (scope === 'friends' ? 'You and your friends, ' : 'Top 50 ') + when;
+    $('#boardTitle').textContent = (yr ? 'Year ' + yr + ': ' : '') + (scope === 'friends' ? 'you and your friends, ' : 'top 50 ') + when; $('#boardTitle').textContent = $('#boardTitle').textContent.charAt(0).toUpperCase() + $('#boardTitle').textContent.slice(1);
     $('#boardSub').textContent = d.total + (d.total === 1 ? ' studier' : ' studiers') + ' with points';
     const mine = $('#mine'); mine.innerHTML = ''; mine.hidden = false;
     if (d.leftOut) mine.appendChild(el('p', '', 'Your account isn’t on the leaderboard (it’s left out of the stats).'));
+    else if (!d.me && yr && d.myYear && d.myYear !== yr) mine.appendChild(el('p', '', 'This is the Year ' + yr + ' board. You’re on the Year ' + d.myYear + ' board.'));
+    else if (!d.me && yr && !d.myYear) mine.appendChild(el('p', '', 'Pick your year on the Home page to get on a year board.'));
     else if (!d.me) mine.appendChild(el('p', '', range === 'week' ? 'You haven’t earned any points this week yet. Study a topic or answer some questions to get on the board!' : 'You haven’t earned any points yet. Study a topic or answer some questions to get on the board!'));
     else {
       const left = el('div'); left.appendChild(el('div', 'small muted', 'Your place ' + when)); left.appendChild(el('div', 'big', '#' + d.me.rank)); left.appendChild(el('div', 'small muted', 'out of ' + d.total));
@@ -135,7 +143,7 @@ dialog.card-dlg::backdrop{background:rgb(10 14 30 / .5)}
       const rk = el('td'); if (medal) rk.appendChild(el('span', 'medal', medal + ' ')); rk.appendChild(document.createTextNode(p.rank)); tr.appendChild(rk);
       const nt = el('td'), who = el('button', 'who'); who.type = 'button'; who.title = 'See ' + p.name + '’s profile card';
       const av = el('span', 'av'); av.setAttribute('aria-hidden', 'true'); if (window.ecAv) window.ecAv(av, p.look, p.name);
-      const nm = el('span', 'nm'); nm.appendChild(el('b', '', p.name + (p.me ? ' (you)' : '') + (p.hidden ? (p.me ? ' 🙈 hidden' : ' 🙈') : ''))); const tt = window.ecTitle && window.ecTitle(p.look); if (tt) nm.appendChild(tt);
+      const nm = el('span', 'nm'); nm.appendChild(el('b', '', p.name + (p.me ? ' (you)' : '') + (p.hidden ? (p.me ? ' 🙈 hidden' : ' 🙈') : ''))); if (!yr && p.year) nm.appendChild(el('span', 'ytag', 'Y' + p.year)); const tt = window.ecTitle && window.ecTitle(p.look); if (tt) nm.appendChild(tt);
       who.append(av, nm); who.onclick = () => showCard(p); nt.appendChild(who); tr.appendChild(nt);
       [p.points, p.minutes, p.correct, p.booklet].forEach(v => tr.appendChild(el('td', 'num', String(v))));
       const c = el('td');

@@ -5,7 +5,7 @@
 <script src="/acct.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EC Revisions</title>
-<meta name="description" content="EC Revisions: Year 8 exam revision for Maths, Science and English. Make an account, pick a subject and your progress is saved.">
+<meta name="description" content="EC Revisions: Year 8 and Year 9 revision for Maths, Science and English. Make an account, pick your year and your progress is saved.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Lexend:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="/site.css">
@@ -91,14 +91,37 @@ a.chip{text-decoration:none}a.chip:hover{border-color:var(--accent);color:var(--
 .welcome h3{margin:0;font-size:1.3rem}
 .welcome ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:8px;font-size:1.02rem}
 @media (max-width:560px){main.wrap>.top>.brand{flex:1 1 100%}.today{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.today .chip{flex-direction:column;gap:0;border-radius:14px;padding:8px 6px;font-size:.8125rem;text-align:center;line-height:1.3}.today .chip b{font-size:.9375rem}}
+.yrpick{border:0;padding:0;margin:0}.yrpick legend{font-weight:500;margin-bottom:6px;padding:0}
+.yrbtns{display:flex;gap:10px}.yrbtns label{flex:1;cursor:pointer}.yrbtns input{position:absolute;opacity:0;pointer-events:none}
+.yrbtns span{display:block;text-align:center;font-weight:700;border:2px solid var(--rule);border-radius:12px;padding:10px;background:var(--card)}
+.yrbtns input:checked+span{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}.yrbtns input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.yearask{border:2px solid var(--accent);background:var(--accent-soft)}.yearask h3{margin:0;font-size:1.3rem}.yearask .btn{min-width:110px}
+.mark .chg{font:inherit;color:inherit;background:none;border:0;border-left:1px solid currentColor;margin-left:8px;padding:0 0 0 8px;cursor:pointer;text-decoration:underline}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.srch{position:relative;max-width:760px}
+.srch input{width:100%;font:inherit;font-size:1.05rem;padding:14px 16px 14px 46px;border:2px solid var(--rule);border-radius:14px;background:var(--card);color:var(--ink)}
+.srch input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.srch .sic2{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:1.1rem;pointer-events:none}
+.srch-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:60;list-style:none;margin:0;padding:6px;background:var(--card);border:1.5px solid var(--rule);border-radius:14px;box-shadow:0 16px 40px rgb(0 0 0 / .18);max-height:min(60vh,440px);overflow:auto}
+.srch-list li a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--ink)}
+.srch-list li a .i{font-size:1.3rem;width:28px;text-align:center;flex:none}.srch-list li a .t{display:flex;flex-direction:column;min-width:0}.srch-list li a small{color:var(--muted)}
+.srch-list li a:hover,.srch-list li a.on{background:var(--accent-soft)}.srch-list .none{padding:12px;color:var(--muted)}
+.subject .yrtag{display:inline-block;font:700 .75rem/1 var(--f-body);letter-spacing:.04em;background:rgb(255 255 255 / .25);color:#fff;border-radius:999px;padding:5px 9px;margin-bottom:4px}
+.subjects.compact{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}.subject.tbd .shead{padding:14px 16px;gap:10px}.subject.tbd .sic{width:44px;height:44px;border-radius:14px;font-size:1.6rem}.subject.tbd h2{font-size:1.4rem}.subject.tbd .sbody{padding:12px 16px 14px}.soon-line{margin:0;font-weight:600;color:var(--muted)}
+@media (max-width:560px){.subjects.compact{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.subject.tbd .shead{flex-direction:column;align-items:flex-start;padding:12px}.subject.tbd .sbody{padding:10px 12px 12px}.subject.tbd .soon-line{font-size:.875rem}.subject.tbd h2{font-size:1.2rem}.subject .yrtag{font-size:.6875rem}}
+.archive{padding:0;overflow:hidden}.ar-head{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font:inherit;color:var(--ink);background:none;border:0;padding:16px 18px;cursor:pointer}
+.ar-head:hover{background:var(--card-2,#f3f5f9)}.ar-ic{font-size:1.6rem}.ar-tx{flex:1;display:flex;flex-direction:column;gap:2px}.ar-car{transition:transform .2s;color:var(--muted)}.ar-head[aria-expanded="true"] .ar-car{transform:rotate(180deg)}
+.ar-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;padding:0 18px 18px}.ar-body[hidden]{display:none}
+.ar-pack{display:flex;flex-direction:column;gap:6px;border:1.5px solid var(--rule);border-radius:12px;padding:12px 14px;text-decoration:none;color:var(--ink)}.ar-pack:hover{border-color:var(--accent)}.ar-pack b{font-size:1.05rem}
 </style>
+<script src="/catalog.js"></script>
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/theme.css?v=1">
 </head>
 <body>
 <main class="wrap">
   <div class="top">
-    <div class="brand"><span class="mark" id="mark">year 8 · week 7</span><h1 id="title">EC Revisions</h1><p id="tagline">Year 8 Maths, Science and English exam revision. Make a free account so your progress is saved and follows you to any device.</p>
+    <div class="brand"><span class="mark" id="mark">year 8 · year 9</span><h1 id="title">EC Revisions</h1><p id="tagline">Maths, Science and English revision for Year 8 and Year 9. Make a free account so your progress is saved and follows you to any device.</p>
       <div class="today" id="today" hidden aria-label="Your numbers and shortcuts"></div>
       <div class="exams" id="examLine" hidden></div>
       <section class="card stack chip-edit" id="goalEdit" hidden aria-label="Your weekly goal">
@@ -128,6 +151,7 @@ a.chip{text-decoration:none}a.chip:hover{border-color:var(--accent);color:var(--
         <label class="f"><span id="nameLabel">Your name</span><input id="username" name="username" autocomplete="username" autocapitalize="words" spellcheck="false" maxlength="30" required></label>
         <p class="small hint" id="nameHint" hidden>For the benefit of the site, it’s appreciated if you use your <b>real name</b> (for example <i>Sam Smith</i>). You’ll type the same name to log in.</p>
         <label class="f">Password<input id="password" name="password" type="password" autocomplete="current-password" maxlength="200" required></label>
+        <fieldset class="f yrpick" id="yearWrap" hidden><legend>Your year in 2027</legend><div class="yrbtns"><label><input type="radio" name="year" value="8"><span>Year 8</span></label><label><input type="radio" name="year" value="9"><span>Year 9</span></label></div></fieldset>
         <label class="f" id="confirmWrap" hidden>Type the password again<input id="confirm" type="password" autocomplete="new-password" maxlength="200"></label>
         <p class="small muted" id="rules" hidden>Passwords need at least 8 characters. Don’t reuse a password from anywhere else. There’s no email, so write your password down. If you forget it, ask Beau to reset it. <b>Each laptop can only make one account</b> (anyone can still log in on it).</p>
         <p class="small notice" id="notice" hidden><b>Heads up:</b> Beau, who runs EC Revisions, can see your name, when you use the site, how long you study for, and your scores. This helps improve the site.</p>
@@ -154,65 +178,30 @@ a.chip{text-decoration:none}a.chip:hover{border-color:var(--accent);color:var(--
       <ul class="accts" id="acctList"></ul>
       <div class="row"><button class="btn quiet" type="button" id="addAcct">+ Add another account</button></div>
     </div>
-    <section class="card stack welcome" id="welcome" hidden>
-      <h3>👋 Welcome to EC Revisions!</h3>
-      <ol>
-        <li><b>Pick a subject</b> below: Maths, Science or English.</li>
-        <li><b>Read the notes, then practise.</b> Every right answer earns leaderboard points, and your progress saves by itself.</li>
-        <li><b>Tap your picture</b> in the top right for your profile, the leaderboard, chat, feedback and settings.</li>
-      </ol>
-      <button class="btn" type="button" id="welcomeOk" style="align-self:flex-start">Got it, let’s go</button>
+    <section class="card stack yearask" id="yearAsk" hidden aria-labelledby="yaH">
+      <h3 id="yaH">🎓 What year are you in for 2027?</h3>
+      <p class="muted" style="margin:0">This decides which subjects and leaderboard you see. You can change it later in your profile settings.</p>
+      <div class="row"><button class="btn" type="button" data-y="8">Year 8</button><button class="btn" type="button" data-y="9">Year 9</button><span class="small" id="yaMsg" role="status"></span></div>
     </section>
+    <div class="srch" id="srchBox" role="search">
+      <label class="sr-only" for="srch">Search EC Revisions</label>
+      <span class="sic2" aria-hidden="true">🔍</span><input id="srch" type="search" placeholder="Search topics and pages (e.g. gradient, chat, Hugo)" autocomplete="off" spellcheck="false" aria-controls="srchList" aria-expanded="false" aria-autocomplete="list" role="combobox">
+      <ul class="srch-list" id="srchList" role="listbox" hidden></ul>
+    </div>
     <section class="card stack revisit" id="revisit" hidden>
       <div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">🔁 Revisit today</h3><span class="small muted">Questions you got wrong a while ago. Revisiting them is how they stick.</span></div>
       <div class="rv-list" id="rvList"></div>
     </section>
-    <a class="newgame" href="/arcade/" aria-label="New game: Neon Rush, play for fun">
-      <span class="ng-tag">🆕 NEW GAME</span>
-      <span class="ng-main"><b>⚡ Neon Rush</b><span>Play for fun: hoverboard through a 360° tunnel that keeps getting faster. Beat everyone’s score!</span></span>
-      <span class="ng-go">Play →</span>
-    </a>
-    <h2 style="font-size:1.6rem;margin:0">What do you want to study?</h2>
-    <div class="subjects">
-      <article class="card subject maths">
-        <div class="shead"><span class="sic" aria-hidden="true">📐</span><div><span class="glyph">y = mx + c</span><h2>Maths</h2></div></div>
-        <div class="sbody">
-        <p class="muted">Week 7 exam revision: notes, unlimited practice, the full revision booklet with answers, exam mode and a step-by-step solver.</p>
-        <ul><li>Inequalities and linear equations</li><li>Linear relations (9A–9H)</li><li>Transformations, congruence and similarity</li><li>Decimals and percentages</li></ul>
-        <p class="small muted last" id="mathsLast"></p>
-        <a class="btn" href="/maths/">Study Maths →</a>
-        </div>
-      </article>
-      <article class="card subject science">
-        <div class="shead"><span class="sic" aria-hidden="true">🧪</span><div><span class="glyph">H₂O</span><h2>Science</h2></div></div>
-        <div class="sbody">
-        <p class="muted">Chemistry exam revision: physical and chemical change, reactions, word equations, conservation of mass, exothermic and endothermic, combustion and corrosion.</p>
-        <ul><li>Quick notes for every checklist section</li><li>Practice questions and workbook questions</li><li>The salts graph task</li><li>Completed theory booklet (unlock code needed)</li></ul>
-        <p class="small muted last" id="sciLast"></p>
-        <a class="btn sci" href="/science/">Study Science →</a>
-        </div>
-      </article>
-      <article class="card subject english">
-        <div class="shead"><span class="sic" aria-hidden="true">📖</span><div><span class="glyph">“ ”</span><h2>English</h2></div></div>
-        <div class="sbody">
-        <p class="muted">The Invention of Hugo Cabret: setting, climax, characters, the big ideas and full example answers for every gap.</p>
-        <ul><li>5 characters, 3 gaps each, with notes</li><li>3 Year 8 example answers per gap: short, medium and long (200, 300, 400 words)</li><li>Quiz, flashcards and write-a-gap practice</li><li>Open to everyone, no code needed</li></ul>
-        <p class="small muted" style="margin:0" title="English is not perfect and could be wrong">ⓘ English could have mistakes: check it against your book.</p>
-        <p class="small muted last" id="engLast"></p>
-        <a class="btn eng" href="/english/">Study English →</a>
-        </div>
-      </article>
-      <article class="card subject humanities">
-        <div class="shead"><span class="sic" aria-hidden="true">🌏</span><div><span class="glyph">HASS</span><h2>Humanities</h2></div></div>
-        <div class="sbody">
-        <div class="soon-box">🚧 <b>Nothing up yet.</b><br><span class="muted">Check back later!</span></div>
-        <span class="btn" aria-disabled="true" style="opacity:.5;cursor:not-allowed;background:#9a6a2e;border-color:#9a6a2e">Coming soon</span>
-        </div>
-      </article>
-    </div>
+    <h2 style="font-size:1.6rem;margin:0" id="subjects">Your subjects</h2>
+    <div class="subjects" id="subjGrid"></div>
+    <section class="card stack archive" id="archive" aria-labelledby="arH">
+      <button type="button" class="ar-head" id="arToggle" aria-expanded="false" aria-controls="arBody"><span class="ar-ic" aria-hidden="true">📦</span><span class="ar-tx"><b id="arH">Old Year 8 revision (2026)</b><span class="small muted">Last year’s Maths, Science and English packs. They still work, and your progress is kept.</span></span><span class="ar-car" aria-hidden="true">▾</span></button>
+      <div class="ar-body" id="arBody" hidden></div>
+    </section>
     <div class="tiles" id="homeTiles">
       <a class="card tile" href="/challenge/" id="chTile"><span class="tic" aria-hidden="true">⚡</span><span class="tx"><b>Daily challenge</b><span class="small muted" id="chLine">5 mixed questions · up to 30 points</span></span><span class="go" aria-hidden="true">→</span></a>
       <a class="card tile" href="/leaderboard/"><span class="tic" aria-hidden="true">🏆</span><span class="tx"><b>Leaderboard</b><span class="small muted" id="lbLine">See the top studiers and your place.</span></span><span class="go" aria-hidden="true">→</span></a>
+      <a class="card tile" href="/arcade/" id="arcTile" hidden><span class="tic" aria-hidden="true">⚡</span><span class="tx"><b>Neon Rush</b><span class="small muted">Put away for now: only you and people Beau lets in can see this.</span></span><span class="go" aria-hidden="true">→</span></a>
       <a class="card tile ec-hide-study" href="/chat/" data-chat><span class="tic" aria-hidden="true">💬</span><span class="tx"><b>Chat</b><span class="small muted" id="chatLine">Your friends, and a private chat with Beau.</span></span><span class="nb" id="chatN" hidden></span><span class="go" aria-hidden="true">→</span></a>
     </div>
   </section>
@@ -270,7 +259,7 @@ a.chip{text-decoration:none}a.chip:hover{border-color:var(--accent);color:var(--
     mode = m; const su = m === 'signup';
     $('#tabLogin').classList.toggle('on', !su); $('#tabSignup').classList.toggle('on', su);
     $('#tabLogin').setAttribute('aria-selected', !su); $('#tabSignup').setAttribute('aria-selected', su);
-    $('#confirmWrap').hidden = !su; $('#rules').hidden = !su; $('#nameHint').hidden = !su; $('#notice').hidden = !su; $('#authMsg').hidden = true;
+    $('#confirmWrap').hidden = !su; $('#yearWrap').hidden = !su; $('#rules').hidden = !su; $('#nameHint').hidden = !su; $('#notice').hidden = !su; $('#authMsg').hidden = true;
     $('#authBtn').textContent = su ? 'Create account' : 'Log in';
     $('#password').autocomplete = su ? 'new-password' : 'current-password';
     if (su) { $('#password').value = ''; $('#confirm').value = ''; } else fillSaved();
@@ -279,30 +268,91 @@ a.chip{text-decoration:none}a.chip:hover{border-color:var(--accent);color:var(--
     if (['maths', 'science', 'english', 'feedback', 'message', 'chat', 'leaderboard', 'play', 'me', 'teacher', 'challenge', 'news', 'arcade'].includes(next)) { location.replace('/' + next + '/'); return; }
     if (next === 'admin' && me.admin) { location.replace('/admin/'); return; }
     $('#who').textContent = me.username;
-    const yr = me.year || 8; $('#mark').textContent = 'EC Revisions · Year ' + yr;
-    if (yr !== 8) document.querySelectorAll('.subject.maths h2, .subject.science h2, .subject.english h2').forEach(h => { if (!h.querySelector('.yr')) { const t = document.createElement('span'); t.className = 'yr'; t.textContent = 'Year 8 work'; h.append(' ', t); } }); $('#title').textContent = 'Hi, ' + me.username.split(' ')[0] + ' 👋'; $('#title').classList.add('hi'); $('#tagline').hidden = true;
-    homeExtras(me);
-    const t = me.subjects && me.subjects.maths;
-    $('#mathsLast').textContent = t ? 'Last saved ' + new Date(t * 1000).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'Not started yet';
-    const ts = me.subjects && me.subjects.science;
-    $('#sciLast').textContent = ts ? 'Last saved ' + new Date(ts * 1000).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'Not started yet';
-    const te = me.subjects && me.subjects.english;
-    $('#engLast').textContent = te ? 'Last saved ' + new Date(te * 1000).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'Not started yet';
-    show('pick'); if (window.ecMsgCheck) window.ecMsgCheck(); if (window.ecStudyCheck) window.ecStudyCheck(); if (window.ecLive && window.ecProfileCheck) window.ecLive(true).then(() => window.ecProfileCheck());
+    $('#title').textContent = 'Hi, ' + me.username.split(' ')[0] + ' 👋'; $('#title').classList.add('hi'); $('#tagline').hidden = true;
+    ME = me; drawYear(); homeExtras(me);
+    show('pick'); startTour(); if (window.ecMsgCheck) window.ecMsgCheck(); if (window.ecStudyCheck) window.ecStudyCheck(); if (window.ecLive && window.ecProfileCheck) window.ecLive(true).then(() => window.ecProfileCheck());
   }
   // 👤 the menu under your picture (theme.js) calls these on this page
   function openAccounts() { const c = $('#acctsCard'); c.hidden = false; $('#switchBtn').setAttribute('aria-expanded', 'true'); refreshAccounts(); c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   window.ecSwitchAccounts = openAccounts; window.ecLogout = () => $('#logout').click();
   const fmtMin = s => { const m = Math.floor(s / 60); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60) + ' min' : m + ' min'; };
-  // the "today" strip, the Leaderboard and Chat tiles, and the welcome for brand-new students
+  // 🎓 your year: the label at the top, your subjects, and the archive of last year's packs
+  let ME = null; const C = window.EC_CATALOG;
+  const when = t => t ? 'Last saved ' + new Date(t * 1000).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : 'Not started';
+  function drawYear() {
+    const me = ME, staff = me.admin || me.teacher, Y = C.YEARS[me.year];
+    const mark = $('#mark'); mark.replaceChildren(document.createTextNode('EC Revisions · ' + (Y ? Y.name : staff ? (me.teacher ? 'Teacher' : 'Admin') : 'pick your year')));
+    if (!staff || me.year) { const b = mk('button', 'chg', me.year ? 'change' : 'pick'); b.type = 'button'; b.setAttribute('aria-label', 'Change your year'); b.onclick = () => { $('#yearAsk').hidden = false; $('#yearAsk').scrollIntoView({ block: 'center', behavior: 'smooth' }); }; mark.appendChild(b); }
+    $('#yearAsk').hidden = !me.needYear;
+    $('#subjects').textContent = Y ? 'Your ' + Y.name + ' subjects' : staff ? 'Subjects (Year 8 and Year 9)' : 'Your subjects';
+    const grid = $('#subjGrid'); grid.replaceChildren();
+    const years = Y ? [me.year] : staff ? [9, 8] : [];
+    years.forEach(yn => { const YY = C.YEARS[yn]; C.SUBJECTS.forEach(su => {
+      const c = YY.subjects[su.id], art = mk('article', 'card subject ' + su.id);
+      const head = mk('div', 'shead'); head.innerHTML = '<span class="sic" aria-hidden="true"></span><div><span class="yrtag"></span><h2></h2></div>';
+      head.querySelector('.sic').textContent = su.icon; head.querySelector('.yrtag').textContent = YY.name + ' · ' + YY.term; head.querySelector('h2').textContent = su.name;
+      const body = mk('div', 'sbody');
+      if (c && c.href) { body.appendChild(mk('p', 'muted', c.blurb || '')); const go = mk('a', 'btn', 'Study ' + su.name + ' →'); go.href = c.href; body.appendChild(go); }
+      else { art.classList.add('tbd'); body.appendChild(mk('p', 'soon-line', '🚧 ' + YY.term + ' topics coming soon')); }
+      art.append(head, body); grid.appendChild(art); }); });
+    grid.classList.toggle('compact', !!grid.children.length && [...grid.children].every(x => x.classList.contains('tbd')));
+    if (!years.length) grid.appendChild(mk('p', 'muted', 'Pick your year above to see your subjects.'));
+    // 📦 old Year 8 packs
+    const ab = $('#arBody'); ab.replaceChildren();
+    C.ARCHIVE.forEach(a => { const su = C.SUBJECTS.find(x => x.id === a.subject), el = mk('a', 'ar-pack'); el.href = a.href;
+      el.append(mk('b', '', su.icon + ' ' + a.name), mk('span', 'small muted', a.topics.length + ' topics'), mk('span', 'small muted', when(me.subjects && me.subjects[a.subject]))); ab.appendChild(el); });
+    if (location.hash === '#archive') { $('#arBody').hidden = false; $('#arToggle').setAttribute('aria-expanded', 'true'); setTimeout(() => $('#archive').scrollIntoView({ block: 'start' }), 100); }
+  }
+  $('#arToggle').onclick = () => { const b = $('#arBody'); b.hidden = !b.hidden; $('#arToggle').setAttribute('aria-expanded', String(!b.hidden)); };
+  window.addEventListener('hashchange', () => { if (location.hash === '#archive' && ME) drawYear(); });
+  document.querySelectorAll('#yearAsk [data-y]').forEach(b => b.onclick = async () => {
+    const y = +b.dataset.y; $('#yaMsg').textContent = 'Saving…';
+    const r = await api('/api/me/year', 'POST', { year: y });
+    if (!r.ok) { $('#yaMsg').textContent = r.data.error || 'Couldn’t save. Try again.'; return; }
+    $('#yaMsg').textContent = ''; ME.year = y; ME.needYear = false; drawYear(); if (window.ecLive) window.ecLive(true); startTour();
+  });
+  // 🔍 search: topics, notes and pages
+  (() => {
+    const inp = $('#srch'), list = $('#srchList'); let hits = [], on = -1;
+    const close = () => { list.hidden = true; inp.setAttribute('aria-expanded', 'false'); on = -1; };
+    const go = e => { if (e.u === '#timer') { close(); if (window.ecTimer) window.ecTimer.open(); return; } location.href = e.u; if (e.u.startsWith('/#')) { close(); if (e.u === '/#subjects') $('#subjects').scrollIntoView({ behavior: 'smooth' }); } };
+    const draw = () => {
+      const q = inp.value.trim(); hits = C.search(q, ME && ME.year); list.replaceChildren(); on = -1;
+      if (!q) return close();
+      if (!hits.length) { const li = mk('li', 'none', 'Nothing found for “' + q + '”. Try another word, or ask in Feedback.'); list.appendChild(li); }
+      hits.forEach((e, i) => { const li = mk('li'), a = mk('a'); a.href = e.u; a.id = 'sr' + i; a.setAttribute('role', 'option'); const t = mk('span', 't'); t.append(mk('b', '', e.t), mk('small', '', e.s)); a.append(mk('span', 'i', e.icon), t); a.onclick = ev => { ev.preventDefault(); go(e); }; li.appendChild(a); list.appendChild(li); });
+      list.hidden = false; inp.setAttribute('aria-expanded', 'true');
+    };
+    const mark = () => { list.querySelectorAll('a').forEach((a, i) => a.classList.toggle('on', i === on)); if (on >= 0) inp.setAttribute('aria-activedescendant', 'sr' + on); else inp.removeAttribute('aria-activedescendant'); };
+    inp.addEventListener('input', draw); inp.addEventListener('focus', () => { if (inp.value.trim()) draw(); });
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown' && hits.length) { e.preventDefault(); on = (on + 1) % hits.length; mark(); }
+      else if (e.key === 'ArrowUp' && hits.length) { e.preventDefault(); on = (on + hits.length - 1) % hits.length; mark(); }
+      else if (e.key === 'Enter' && hits.length) { e.preventDefault(); go(hits[Math.max(0, on)]); }
+      else if (e.key === 'Escape') { inp.value = ''; close(); }
+    });
+    document.addEventListener('click', e => { if (!e.target.closest('#srchBox')) close(); });
+    document.addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !$('#pickView').hidden) { e.preventDefault(); inp.focus(); } });
+    if (new URLSearchParams(location.search).get('search')) setTimeout(() => inp.focus(), 300);
+  })();
+  // 👋 a 3-step tour the first time someone logs in (once their year is picked)
+  function startTour() {
+    if (!ME || ME.needYear || ME.admin) return;
+    const k = 'ec-tour:' + ME.username.toLowerCase(); try { if (localStorage.getItem(k)) return; } catch (e) { return; }
+    const run = () => { if (!window.ecHelp || !window.ecHelp.custom) return setTimeout(run, 300); try { localStorage.setItem(k, '1'); } catch (e) { /* storage blocked */ }
+      window.ecHelp.custom([
+        { h: '1. Search anything', t: 'Type a topic (like <b>gradient</b> or <b>Hugo</b>) or a page (like <b>chat</b>) and jump straight there.', sel: '#srchBox' },
+        { h: '2. Your subjects', t: 'Your ' + (C.YEARS[ME.year] ? C.YEARS[ME.year].name : '') + ' subjects. New topics show up here as they’re added. Last year’s Year 8 packs are in <b>📦 Old Year 8 revision</b> further down.', sel: '#subjects' },
+        { h: '3. Your menu', t: 'Tap here for your <b>profile</b>, the <b>leaderboard</b>, <b>chat</b>, <b>settings</b> and <b>help</b>.', sel: ['#ecProfile', '#ecTabs'] }
+      ]); };
+    setTimeout(run, 700);
+  }
+  // the "today" strip and the Leaderboard and Chat tiles
   async function homeExtras(me) {
     const p = new URLSearchParams(location.search);
     if (p.get('switch')) { history.replaceState(null, '', '/'); openAccounts(); }
     if (p.get('logout')) { history.replaceState(null, '', '/'); setTimeout(() => window.ecLogout(), 50); }
-    const wk = 'ec-welcome:' + me.username.toLowerCase(); let seen = true; try { seen = !!localStorage.getItem(wk); } catch (e) { /* storage blocked */ }
-    const started = me.subjects && Object.keys(me.subjects).length;
-    if (!seen && !started && !me.admin) $('#welcome').hidden = false;
-    $('#welcomeOk').onclick = () => { $('#welcome').hidden = true; try { localStorage.setItem(wk, '1'); } catch (e) { /* storage blocked */ } };
+    $('#arcTile').hidden = !me.arcade; // ⚡ Neon Rush is put away: admins and people Beau lets in
     IS_OWNER = !!me.admin;
     chips = Array.isArray(me.homeChips) ? me.homeChips : DEFAULT_CHIPS.slice();
     if (IS_OWNER && !me.homeChips) chips = ADMIN_DEFAULT.concat(chips); // first time: Beau's 4 admin shortcuts go first
@@ -370,7 +420,7 @@ a.chip{text-decoration:none}a.chip:hover{border-color:var(--accent);color:var(--
       else { const parts = []; if (G.minutes) parts.push(Math.min(g.minutes, 9999) + '/' + G.minutes + ' min'); if (G.questions) parts.push(Math.min(g.questions, 9999) + '/' + G.questions + ' questions'); const done = (!G.minutes || g.minutes >= G.minutes) && (!G.questions || g.questions >= G.questions); a.innerHTML = (done ? '✅ ' : '🎯 ') + b(parts.join(' · ')) + (done ? ' goal reached!' : ' goal'); }
     }
     else if (id === 'timer') { a.href = '#timer'; a.onclick = e => { e.preventDefault(); if (window.ecTimer) window.ecTimer.open(); }; a.innerHTML = '⏲️ ' + b('Study timer'); }
-    else { const L = LINKS.find(x => x[0] === id); if (!L) return null; const sp = L[1].indexOf(' '); set(L[2], L[1].slice(0, sp) + ' ' + b(L[1].slice(sp + 1))); if (id === 'chat' && DATA.chatN) a.insertAdjacentHTML('beforeend', ' <span class="nb">' + (DATA.chatN > 99 ? '99+' : DATA.chatN) + '</span>'); if (id === 'chat' || id === 'play' || id === 'feedback') a.classList.add('ec-hide-study'); }
+    else { const L = LINKS.find(x => x[0] === id); if (!L || (id === 'arcade' && !(ME && ME.arcade))) return null; const sp = L[1].indexOf(' '); set(L[2], L[1].slice(0, sp) + ' ' + b(L[1].slice(sp + 1))); if (id === 'chat' && DATA.chatN) a.insertAdjacentHTML('beforeend', ' <span class="nb">' + (DATA.chatN > 99 ? '99+' : DATA.chatN) + '</span>'); if (id === 'chat' || id === 'play' || id === 'feedback') a.classList.add('ec-hide-study'); }
     return a;
   }
   async function drawChips() {
@@ -382,7 +432,7 @@ a.chip{text-decoration:none}a.chip:hover{border-color:var(--accent);color:var(--
   }
   function drawEdit() {
     const row = (box, list) => { box.replaceChildren(); list.forEach(([id, label]) => { const on = editing.includes(id), b = document.createElement('button'); b.type = 'button'; b.className = on ? 'on' : ''; b.textContent = (on ? '✓ ' : '+ ') + label; b.setAttribute('aria-pressed', String(on)); b.onclick = () => { editing = on ? editing.filter(x => x !== id) : editing.concat(id); drawEdit(); }; box.appendChild(b); }); };
-    row($('#ceNums'), NUMS); row($('#ceLinks'), LINKS);
+    row($('#ceNums'), NUMS); row($('#ceLinks'), LINKS.filter(x => x[0] !== 'arcade' || (ME && ME.arcade)));
     const ab = $('#ceAdmin'); if (ab) { ab.parentElement.hidden = !IS_OWNER; if (IS_OWNER) row(ab, ADMIN_LINKS); }
   }
   function openEdit() { const e = $('#chipEdit'); if (!e.hidden) { e.hidden = true; return drawChips(); } editing = chips.slice(); $('#ceMsg').textContent = ''; drawEdit(); e.hidden = false; drawChips(); }
@@ -423,6 +473,7 @@ a.chip{text-decoration:none}a.chip:hover{border-color:var(--accent);color:var(--
       if (!/^[A-Za-z0-9][A-Za-z0-9 '._-]{1,29}$/.test(username)) return fail('Names are 2–30 characters: letters, numbers, spaces, apostrophes, dots, dashes or underscores.');
       if (password.length < 8) return fail('Passwords need at least 8 characters.');
       if (password !== $('#confirm').value) return fail('The two passwords don’t match.');
+      if (!document.querySelector('input[name=year]:checked')) return fail('Pick your year: Year 8 or Year 9.');
     }
     await refreshAccounts();
     if (accounts.some(a => a.slot === slot())) {
@@ -432,7 +483,7 @@ a.chip{text-decoration:none}a.chip:hover{border-color:var(--accent);color:var(--
     }
     const btn = $('#authBtn'); btn.disabled = true; btn.textContent = mode === 'signup' ? 'Creating account…' : 'Logging in…';
     try {
-      const r = await api(mode === 'signup' ? '/api/signup' : '/api/login', 'POST', { username, password });
+      const yv = document.querySelector('input[name=year]:checked'); const r = await api(mode === 'signup' ? '/api/signup' : '/api/login', 'POST', mode === 'signup' ? { username, password, year: yv ? +yv.value : null } : { username, password });
       if (!r.ok) return fail(r.data.error || 'Something went wrong. Try again.');
       saveLogin(username, password);
       $('#password').value = ''; $('#confirm').value = ''; adding = false;

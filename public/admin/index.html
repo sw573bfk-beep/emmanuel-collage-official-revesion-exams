@@ -182,6 +182,7 @@ h2.grp:first-child{margin-top:0}
 @media (max-width:600px){.sec-tog .hint{display:none}.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{padding:10px 12px}.tile .v{font-size:1.6rem}.sec-tog h2{font-size:1.2rem}}
 .ctabs .chip{display:flex;align-items:center;gap:6px;min-height:38px;font-size:.9375rem}
 </style>
+<script src="/catalog.js"></script>
 <script src="/theme.js"></script>
 <link rel="stylesheet" href="/theme.css?v=1">
 </head>
@@ -299,9 +300,14 @@ h2.grp:first-child{margin-top:0}
       <div id="rateList" class="stack" style="gap:10px"></div>
     </section>
 
-    <section class="card stack sec" id="yearAdmin" data-title="🎓 School year" data-hint="move the site up to Year 9 when it's time">
-      <p class="small muted">The year shown on the home page (“EC Revisions · Year 8”). When everyone moves up, change it here: every account, password, point, streak, badge, friend and chat carries over as it is. The Year 8 subjects stay, with a small <b>Year 8 work</b> tag, and new subjects slot in next to them (like Humanities).</p>
-      <div class="row" style="gap:8px;align-items:center"><label class="small" for="yrSel">The site is for</label><select id="yrSel"><option value="7">Year 7</option><option value="8">Year 8</option><option value="9">Year 9</option><option value="10">Year 10</option><option value="11">Year 11</option><option value="12">Year 12</option></select><button class="btn sm" type="button" id="yrSave">Save</button><span class="small" id="yrMsg" role="status"></span></div>
+    <section class="card stack sec" id="yearAdmin" data-title="🎓 Years" data-hint="who's in Year 8 and Year 9">
+      <p class="small muted">Each student picks their own year (when they make an account, or on the home page the first time they log in). They can change it in their profile settings, and you or their teacher can fix it (open them in <b>Everyone</b>). Their year decides their subjects and which leaderboard they’re on. Points, streaks and rewards don’t change.</p>
+      <div class="tiles" id="yrCounts"></div>
+      <div id="yrNone" class="small muted"></div>
+    </section>
+    <section class="card stack sec" id="topicsAdmin" data-title="📚 Topics" data-hint="the old Year 8 packs, topic by topic">
+      <p class="small muted">The Year 8 packs from 2026 are archived: students find them under <b>📦 Old Year 8 revision</b> on the home page, and they still work. Their topics are kept here in the groups they were split into, so teachers can choose topics for their class later.</p>
+      <div id="topicList" class="stack" style="gap:10px"></div>
     </section>
     <section class="card stack sec" id="classReports" data-title="🖨️ Class reports" data-hint="a printable page for each teacher's class">
       <p class="small muted">A one-page summary of each teacher’s class: study time, questions answered, scores, hardest topics and who hasn’t studied this week. Teachers can print their own from their class page too.</p>
@@ -318,9 +324,15 @@ h2.grp:first-child{margin-top:0}
       </form>
       <div id="exList" class="stack" style="gap:6px"></div>
     </section>
-    <section class="card stack sec" id="arcadeAdmin" data-title="⚡ Neon Rush" data-hint="the 3D tunnel game (open to everyone)">
-      <p class="small muted">The 360° hoverboard tunnel game. Everyone can play it from the “🆕 New game” card on the home page or the menu. It never changes points, study time or stats.</p>
+    <section class="card stack sec" id="arcadeAdmin" data-title="⚡ Neon Rush" data-hint="put away: admins + people you let in">
+      <p class="small muted">The 360° hoverboard tunnel game is <b>put away</b>. Admins can play it; everyone else sees “put away for now” and it’s hidden from their home page and menu. Only you can let other people in. It never changes points, study time or stats.</p>
       <div class="row" style="gap:8px"><a class="btn" href="/arcade/">▶ Play Neon Rush</a></div>
+      <div id="arcOwner" class="stack" style="gap:8px" hidden>
+        <b>People you’ve let in</b>
+        <div id="arcList" class="row" style="gap:6px"></div>
+        <form id="arcForm" class="row" style="gap:8px;align-items:flex-end" novalidate><label class="f" style="flex:1 1 220px">Let someone in<input id="arcIn" list="arcNames" autocomplete="off" placeholder="Type their name"></label><datalist id="arcNames"></datalist><button class="btn sm" type="submit">Let them play</button></form>
+        <span class="small" id="arcMsg" role="status"></span>
+      </div>
     </section>
     <section class="card stack sec" id="newsAdmin" data-title="📰 News" data-hint="post updates and credit people's ideas">
       <p class="small muted">Everyone sees News from the <b>📰 News</b> button next to their profile (with a red dot when there’s something new). Weekly winners, milestones, records and challenge stars go up by themselves. Any admin can post here.</p>
@@ -366,6 +378,7 @@ h2.grp:first-child{margin-top:0}
   const $$ = s => Array.from(document.querySelectorAll(s));
   const TZ = 'Australia/Brisbane';
   let data = null, sortKey = 'lastSeen', sortDir = -1, query = '';
+  window.__adminData = () => data; // (the Years and Neon Rush sections read the Everyone list)
   const dur = s => { s = Math.round(s || 0); if (s < 60) return s ? '<1 min' : '0 min'; const m = Math.round(s / 60); if (m < 60) return m + ' min'; const h = Math.floor(m / 60); return h + ' h ' + (m % 60) + ' min'; };
   const ago = t => { if (!t) return 'never'; const d = data.now - t; if (d < 90) return 'just now'; if (d < 3600) return Math.round(d / 60) + ' min ago'; if (d < 86400) return Math.round(d / 3600) + ' h ago'; if (d < 7 * 86400) { const n = Math.round(d / 86400); return n + (n === 1 ? ' day ago' : ' days ago'); } return when(t); };
   const when = t => t ? new Date(t * 1000).toLocaleString('en-AU', { timeZone: TZ, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—';
@@ -382,7 +395,7 @@ h2.grp:first-child{margin-top:0}
   const saveClosed = () => {};
   // 🗂️ the sections, in 5 groups (the page and the menu both follow this order)
   const GROUPS = [['🏠 Today', ['overview', 'broadcast', 'study']], ['💬 Messages', ['chats', 'feedback', 'ratings']],
-    ['👥 Students', ['moderate', 'people', 'security', 'laptops', 'codes']], ['🏫 School', ['examsAdmin', 'classReports', 'yearAdmin', 'problems']], ['🔧 Site', ['arcadeAdmin', 'newsAdmin', 'usage', 'stats']]];
+    ['👥 Students', ['moderate', 'people', 'security', 'laptops', 'codes']], ['🏫 School', ['examsAdmin', 'classReports', 'yearAdmin', 'topicsAdmin', 'problems']], ['🔧 Site', ['arcadeAdmin', 'newsAdmin', 'usage', 'stats']]];
   { const dash = $('#dash'), seen = new Set(); GROUPS.forEach(([name, ids], gi) => { const h = document.createElement('h2'); h.className = 'grp'; h.id = 'grp' + gi; h.textContent = name; dash.appendChild(h);
       ids.forEach(id => { const x = document.getElementById(id); if (x) { dash.appendChild(x); seen.add(id); } }); });
     $$('.sec').forEach(x => { if (!seen.has(x.id)) dash.appendChild(x); }); }
@@ -482,7 +495,7 @@ h2.grp:first-child{margin-top:0}
   let ROLE = 'owner', staffReady = false, PERMS = { has: () => true }, PERM_NAMES = {};
   // which permission each dashboard section needs (sections not listed are Beau's alone)
   const SEC_PERM = { overview: ['people'], stats: ['people'], people: ['people'], broadcast: ['broadcast'], ratings: ['ratings'], problems: ['ratings'], examsAdmin: ['exams'], classReports: ['exams'],
-    chats: ['chats'], study: ['studyOn', 'studyOff'], feedback: ['feedback'], newsAdmin: ['news'], moderate: ['chatDelete', 'chatApprove', 'studyOn', 'studyOff'], arcadeAdmin: ['*'] };
+    chats: ['chats'], study: ['studyOn', 'studyOff'], feedback: ['feedback'], newsAdmin: ['news'], moderate: ['chatDelete', 'chatApprove', 'studyOn', 'studyOff'], arcadeAdmin: ['*'], topicsAdmin: ['*'] };
   async function loadStaff(d) {
     ROLE = d.role; PERMS = new Set(d.perms || []); PERM_NAMES = d.permNames || PERM_NAMES; data = d.users ? d : { now: d.now, users: [], staff: true };
     if (!staffReady) {
@@ -583,6 +596,10 @@ h2.grp:first-child{margin-top:0}
         const inStudyNow = () => !!(studyData && (studyData.people.find(p => p.id === u.id) || {}).study);
         row('📚 Study mode', 'In study mode they only get Maths, Science, English, Play, the leaderboard and messaging you.',
           seg([[false, 'Off'], [true, 'On']], inStudyNow(), async v => { const rr = await api('/api/admin/study', 'POST', { id: u.id, on: v }); pmMsg.textContent = rr.ok ? '✅ Study mode ' + (v ? 'on' : 'off') + ' for ' + u.name + '.' : (rr.data.error || 'Couldn’t change it.'); if (rr.ok) await loadStudy(); return rr.ok; }));
+        if (!u.teacher) row('🎓 Year', 'Which subjects they see and which year leaderboard they’re on. They can change it themselves too.',
+          seg([[8, 'Year 8'], [9, 'Year 9']], u.year, async v => { const rr = await api('/api/admin/set-year', 'POST', { id: u.id, year: v }); pmMsg.textContent = rr.ok ? '✅ ' + u.name + ' is now in Year ' + v + '.' : (rr.data.error || 'Couldn’t change it.'); if (rr.ok) u.year = v; return rr.ok; }));
+        row('⚡ Neon Rush', 'The game is put away. Admins can always play; let others in here.',
+          seg([[false, '🔒 No'], [true, '✅ Can play']], !!u.arcadeOk, async v => { const rr = await api('/api/admin/arcade-allow', 'POST', { id: u.id, ok: v }); pmMsg.textContent = rr.ok ? '✅ ' + u.name + (v ? ' can now play Neon Rush.' : ' can no longer play Neon Rush.') : (rr.data.error || 'Couldn’t change it.'); if (rr.ok) { u.arcadeOk = v; loadArcade(); } return rr.ok; }));
         row('📊 Stats', 'Left out = not counted in totals, charts, “online now” or the leaderboard.',
           seg([[true, 'Counted'], [false, 'Left out']], !!u.inStats, async v => { const rr = await api('/api/admin/set-stats', 'POST', { id: u.id, inStats: v }); pmMsg.textContent = rr.ok ? '✅ ' + u.name + ' is now ' + (v ? 'counted in' : 'left out of') + ' the stats.' : (rr.data.error || 'Couldn’t change it.'); if (rr.ok) { u.inStats = v; load(); } return rr.ok; }));
         pm.appendChild(pmMsg); b.appendChild(pm);
@@ -1279,12 +1296,44 @@ h2.grp:first-child{margin-top:0}
 </script>
 
 <script>
-/* 🎓 School year (Beau) */
+/* 🎓 Years, 📚 Topics and ⚡ Neon Rush */
 (function () {
-  const sel = document.getElementById('yrSel'); if (!sel) return; const msg = document.getElementById('yrMsg');
-  const call = b => fetch('/api/admin/year', b ? { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) } : { credentials: 'same-origin', cache: 'no-store' }).then(async r => ({ ok: r.ok, j: await r.json().catch(() => ({})) }));
-  call().then(r => { if (r.ok) sel.value = String(r.j.year); });
-  document.getElementById('yrSave').onclick = async () => { const r = await call({ year: +sel.value }); msg.textContent = r.ok ? '✅ Saved: the site now says Year ' + r.j.year + '.' : (r.j.error || 'Couldn’t save.'); msg.style.color = r.ok ? 'var(--good)' : 'var(--pen)'; };
+  const $ = s => document.querySelector(s), mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  const api = (path, method = 'GET', body) => fetch(path, { method, credentials: 'same-origin', cache: 'no-store', headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined }).then(async r => ({ ok: r.ok, data: await r.json().catch(() => ({})) }));
+  // 📚 topics of the archived packs, in their groups
+  const C = window.EC_CATALOG, tl = $('#topicList');
+  if (C && tl) C.ARCHIVE.forEach(a => {
+    const d = mk('details', 'card'); d.style.padding = '10px 14px'; const sm = mk('summary'); sm.append(mk('b', '', a.name), mk('span', 'small muted', ' · ' + a.topics.length + ' topics · ')); const open = mk('a', 'small', 'open the pack'); open.href = a.href; sm.appendChild(open); d.appendChild(sm);
+    a.units.forEach(([uid, uname]) => { const ts = a.topics.filter(t => t.unit === uid); if (!ts.length) return; d.appendChild(mk('p', 'small', '')).append(mk('b', '', uname)); const ul = mk('ul', 'small'); ul.style.margin = '0 0 6px';
+      ts.forEach(t => { const li = mk('li'), ln = mk('a', '', (/^\w{1,3}$/.test(t.id) && a.subject !== 'english' ? t.id + ' · ' : '') + t.name); ln.href = t.href; li.appendChild(ln); ul.appendChild(li); }); d.appendChild(ul); });
+    tl.appendChild(d);
+  });
+  // 🎓 how many in each year, and ⚡ who can play Neon Rush (both use the Everyone list)
+  let tries = 0;
+  const fill = () => {
+    const D = window.__adminData && window.__adminData(); if (!D || !D.users || !D.users.length) { if (tries++ < 40) setTimeout(fill, 500); return; }
+    const kids = D.users.filter(u => !u.admin && !u.teacher), n = y => kids.filter(u => u.year === y).length, none = kids.filter(u => !u.year);
+    const box = $('#yrCounts'); box.replaceChildren();
+    [['Year 8', n(8)], ['Year 9', n(9)], ['Not picked yet', none.length]].forEach(([l, v]) => { const k = mk('div', 'tile'); k.append(mk('span', 'v', String(v)), mk('span', 'l', l)); box.appendChild(k); });
+    $('#yrNone').textContent = none.length ? 'Not picked yet: ' + none.slice(0, 40).map(u => u.name).join(', ') + (none.length > 40 ? '…' : '') + '. They’ll be asked next time they open the home page.' : '';
+    const dl = $('#arcNames'); if (dl) { dl.replaceChildren(); D.users.filter(u => !u.admin).forEach(u => { const o = document.createElement('option'); o.value = u.name; dl.appendChild(o); }); }
+  };
+  fill();
+  window.loadArcade = async () => {
+    const own = $('#arcOwner'); if (!own) return;
+    const r = await api('/api/admin/arcade'); if (!r.ok) { own.hidden = true; return; } own.hidden = false; // only Beau gets this
+    const list = $('#arcList'); list.replaceChildren();
+    if (!r.data.allowed.length) list.appendChild(mk('span', 'small muted', 'Nobody yet (only admins can play).'));
+    r.data.allowed.forEach(p => { const c = mk('span', 'chip'); c.style.cssText = 'display:inline-flex;gap:6px;align-items:center;border:1.5px solid var(--rule);border-radius:999px;padding:4px 6px 4px 12px'; const x = mk('button', 'btn quiet sm', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Stop ' + p.name + ' playing'); x.onclick = async () => { const rr = await api('/api/admin/arcade-allow', 'POST', { id: p.id, ok: false }); $('#arcMsg').textContent = rr.ok ? '✅ ' + p.name + ' can no longer play.' : (rr.data.error || 'Couldn’t change it.'); window.loadArcade(); }; c.append(mk('span', '', p.name), x); list.appendChild(c); });
+  };
+  const form = $('#arcForm');
+  if (form) form.onsubmit = async e => {
+    e.preventDefault(); const D = window.__adminData && window.__adminData(), name = $('#arcIn').value.trim().toLowerCase();
+    const u = D && D.users.find(x => x.name.toLowerCase() === name); if (!u) { $('#arcMsg').textContent = 'No one with that name. Pick a name from the list.'; return; }
+    const rr = await api('/api/admin/arcade-allow', 'POST', { id: u.id, ok: true }); $('#arcMsg').textContent = rr.ok ? '✅ ' + u.name + ' can now play Neon Rush.' : (rr.data.error || 'Couldn’t change it.');
+    if (rr.ok) { u.arcadeOk = true; $('#arcIn').value = ''; window.loadArcade(); }
+  };
+  window.loadArcade();
 })();
 </script>
 </body>

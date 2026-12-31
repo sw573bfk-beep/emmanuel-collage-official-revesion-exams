@@ -480,6 +480,7 @@ window.__nr = { S, camera, player, scene, renderer, get tier() { return tier; },
 (async () => {
   const me = await api('/api/me'); if (me.status === 401) { location.replace('/?next=arcade'); return; }
   $('#loading').hidden = true;
+  if (me.ok && !me.data.arcade) { $('#testersOnly').hidden = false; return; } // 📦 put away: admins and people Beau lets in
   const j = window.ecLive ? await window.ecLive() : null;
   if (j && j.study && j.study.study) { $('#closedBox').hidden = false; return; }
   if (!renderer) { $('#noGl').hidden = false; return; }

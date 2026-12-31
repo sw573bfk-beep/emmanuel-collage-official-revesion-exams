@@ -21,25 +21,24 @@
   ];
   // shared steps for the top bar of Maths and Science
   const topBar = [
-    profileStep,
-    { h: 'Feedback', t: 'Found a mistake, got an idea or something confusing? Tap <b>Feedback</b> to tell Beau. Every message is read.', sel: '.top-tools a[href^="/feedback"]' },
-    { h: 'Leaderboard', t: 'Earn points by studying: 1 per minute, 1–5 per right answer (harder questions and typed answers earn more), 1 per booklet question marked right. See the top 50 and your own place, this week and all time.', sel: '.top-tools a[href^="/leaderboard"]' },
-    { h: 'Chat', t: 'Chat 1-on-1 with friends and privately with Beau. In <b>Friends</b>, search for someone and tap <b>Add friend</b>. When you <b>both</b> agree and Beau approves it, you can chat any time and invite them to games. <b>✉️ Beau</b> is a private chat with Beau. Beau can read every chat, and rude or unsafe messages are blocked.', sel: '.top-tools a[data-chat]' },
-    { h: 'Switch subject', t: '<b>Subjects</b> takes you back to pick Maths, Science or English. Your progress in each one is kept.', sel: '.top-tools a[href="/"]' },
-    { h: 'Your progress is saved', t: 'Everything you do is saved to your account, so it follows you to any phone or computer. Your name shows which account this tab is using, and under it it says when it last saved. To use another account, go to <b>Subjects</b> and tap <b>Switch account</b>.', sel: '.top-tools .acct' }
+    { h: 'Back home', t: '<b>← Home</b> takes you back to your subjects and the search box. Your progress here is kept.', sel: '.top-tools a[href="/"]' },
+    { h: 'Your menu', t: 'Tap <b>Menu</b> (top right) for your profile, the leaderboard, chat, feedback, settings and help. On a phone, the bar along the bottom has the main ones.', sel: ['#ecProfile', '#ecTabs'] },
+    { h: 'Your progress is saved', t: 'Everything you do is saved to your account, so it follows you to any phone or computer. Your name shows which account this tab is using, and under it it says when it last saved.', sel: '.acct' }
   ];
   const helpStep = { h: 'Help any time', t: 'Tap this any time to see this help again or take the tour. After your first week, Help moves into your profile menu (❓ Help for this page).', sel: ['#ecHelpBtn', '#ecProfile'] };
 
   const GUIDE = {
     start: {
       title: 'How to use EC Revisions',
-      intro: 'EC Revisions helps you revise for the Year 8 Maths and Science exams. Here’s how it works.',
+      intro: 'EC Revisions helps Year 8 and Year 9 students revise Maths, Science and English. Here’s how it works.',
       steps: [
-        { h: 'Make an account', t: 'New here? Tap <b>Create account</b>. Please use your real name. Already have one? Just log in. Your progress is saved to your account.', sel: '#authCard' },
-        { h: 'Pick a subject', t: 'Once you’re logged in, pick <b>Maths</b>, <b>Science</b> or <b>English</b> to start studying. English is The Invention of Hugo Cabret.', sel: ['#pickView .card:has(a[href="/maths/"])', '#pickView a[href="/maths/"]'] },
-        { h: 'Your day so far', t: 'Your <b>streak</b> (days in a row), <b>minutes studied today</b> and your <b>place this week</b>.', sel: '#today' },
-        { h: 'Leaderboard and Chat', t: 'See the top studiers and your place. <b>💬 Chat</b> has 1-on-1 chats with your friends (find friends there too), and a private chat with Beau. Beau can read every chat.', sel: '#homeTiles' },
-        { h: 'Your menu', t: 'Tap <b>your picture</b> (top right) for everything else: <b>My profile</b>, Leaderboard, Chat, <b>Play with friends</b>, <b>Feedback</b>, Focus mode, dark mode, <b>Switch account</b> and Log out. On a phone there are also tabs along the bottom.', sel: '#ecProfile' },
+        { h: 'Make an account', t: 'New here? Tap <b>Create account</b>, use your real name and pick your year (8 or 9). Already have one? Just log in. Your progress is saved to your account.', sel: '#authCard' },
+        { h: 'Pick your year', t: 'Tell EC Revisions what year you’re in. It decides your subjects and which leaderboard you’re on. Change it any time in your profile settings.', sel: '#yearAsk' },
+        { h: 'Search anything', t: 'Type a topic or a page and jump straight there. Tip: press <b>/</b> on a keyboard to start typing.', sel: '#srchBox' },
+        { h: 'Your subjects', t: 'Your year’s subjects. New topics show up here as they’re added.', sel: '#subjects' },
+        { h: 'Old Year 8 revision', t: 'Last year’s Year 8 Maths, Science and English packs are kept here. They still work, and your progress in them is kept.', sel: '#archive' },
+        { h: 'Your day so far', t: 'Your <b>streak</b> (days in a row), <b>minutes studied today</b> and your <b>place this week</b>. Tap <b>✏️ Edit</b> to choose what shows.', sel: '#today' },
+        { h: 'Your menu', t: 'Tap <b>Menu</b> (top right) for everything else: your profile, the leaderboard, chat, settings and help. On a phone, the bar along the bottom has the main ones.', sel: ['#ecProfile', '#ecTabs'] },
         helpStep
       ],
       extra: [
@@ -255,11 +254,11 @@
     window.removeEventListener('resize', T.place); window.removeEventListener('scroll', T.place, true); document.removeEventListener('keydown', T.key);
     T = null; btn.focus();
   }
-  async function tour(start, single) {
+  async function tour(start, single, custom) {
     endTour();
-    if ((PAGE === 'science' || PAGE === 'maths') && location.hash.slice(1) !== 'home' && location.hash !== '') { location.hash = 'home'; await new Promise(r => setTimeout(r, 450)); }
-    const list = G.steps.map(s => ({ s, el: find(s) })).filter(x => x.el);
-    const target = G.steps[start]; let i = Math.max(0, list.findIndex(x => x.s === target));
+    if (!custom && (PAGE === 'science' || PAGE === 'maths') && location.hash.slice(1) !== 'home' && location.hash !== '') { location.hash = 'home'; await new Promise(r => setTimeout(r, 450)); }
+    const steps = custom || G.steps, list = steps.map(s => ({ s, el: find(s) })).filter(x => x.el);
+    const target = steps[start]; let i = Math.max(0, list.findIndex(x => x.s === target));
     if (!list.length) return;
     const ring = mk('<div class="ech-ring"></div>'), bubble = mk('<div class="ech-bubble" role="dialog" aria-live="polite" tabindex="-1"></div>'), block = mk('<div class="ech-block"></div>');
     document.body.append(block, ring, bubble);
@@ -293,8 +292,8 @@
   /* ---------- open once on a first visit ---------- */
   const KEY = 'ec-help-seen:' + PAGE;
   let seen = true; try { seen = !!localStorage.getItem(KEY); if (!seen) localStorage.setItem(KEY, '1'); } catch (e) { }
-  if (!seen) setTimeout(() => { if (!T) openPanel(); }, PAGE === 'start' || PAGE === 'feedback' ? 600 : 1300);
-  window.ecHelp = { open: openPanel, tour: () => tour(0) };
+  // (Help no longer pops up by itself: new students get one short tour on the home page instead)
+  window.ecHelp = { open: openPanel, tour: () => tour(0), custom: steps => tour(0, false, steps) };
   // 🤫 quieter: after your first week the floating button hides (Help is still in your profile menu). 'ec-help-btn' = on / off / (auto)
   let first = 0, pref = ''; try { first = +localStorage.getItem('ec-help-first') || 0; if (!first) { first = Date.now(); localStorage.setItem('ec-help-first', String(first)); } pref = localStorage.getItem('ec-help-btn') || ''; } catch (e) { /* storage blocked: keep showing it */ }
   window.ecHelpBtnShown = () => pref === 'on' || (pref !== 'off' && Date.now() - (first || Date.now()) < 7 * 86400e3);

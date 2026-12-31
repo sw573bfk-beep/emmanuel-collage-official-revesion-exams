@@ -18,6 +18,7 @@ import adminHtml from '../public/admin/index.html';
 import feedbackHtml from '../public/feedback/index.html';
 import notFoundHtml from '../public/404.html';
 import helpJs from '../public/help.js';
+import catalogJs from '../public/catalog.js';
 import acctJs from '../public/acct.js';
 import tabbarJs from '../public/tabbar.js';
 import themeCss from '../public/theme.css';
@@ -64,6 +65,7 @@ const PAGES = {
   '/': [indexHtml, HTML], '/index.html': [indexHtml, HTML],
   '/site.css': [siteCss, 'text/css; charset=utf-8'],
   '/help.js': [helpJs, 'text/javascript; charset=utf-8'],
+  '/catalog.js': [catalogJs, 'text/javascript; charset=utf-8'],
   '/acct.js': [acctJs, 'text/javascript; charset=utf-8'],
   '/tabbar.js': [tabbarJs, 'text/javascript; charset=utf-8'],
   '/theme.css': [themeCss, 'text/css; charset=utf-8'],
@@ -102,12 +104,12 @@ const SECURITY_HEADERS = { 'x-content-type-options': 'nosniff', 'referrer-policy
 // page as it's served. Browsers keep these files (so moving between pages costs almost no requests), and the
 // moment a file changes its URL changes too, so nobody is ever stuck with an old copy.
 const fp = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
-const SHARED = ['/acct.js', '/theme.js', '/msg.js', '/help.js', '/tabbar.js', '/notice.js', '/study.js', '/timer.js', '/site.css', '/theme.css'];
+const SHARED = ['/acct.js', '/theme.js', '/msg.js', '/help.js', '/catalog.js', '/tabbar.js', '/notice.js', '/study.js', '/timer.js', '/site.css', '/theme.css'];
 const VER = Object.fromEntries(SHARED.map(f => [f, fp(PAGES[f][0])]));
 // theme.js loads notice.js and study.js, so its own fingerprint must change when they change too.
 // (Otherwise browsers keep an old theme.js for a week and it keeps loading the old study.js.)
 VER['/theme.js'] = fp(PAGES['/theme.js'][0] + VER['/notice.js'] + VER['/study.js'] + VER['/timer.js']);
-const SHARED_RE = /(["'])\/(acct|theme|msg|help|tabbar|notice|study)\.js(?:\?v=[^"']*)?\1|(["'])\/(site|theme)\.css(?:\?v=[^"']*)?\3/g;
+const SHARED_RE = /(["'])\/(acct|theme|msg|help|catalog|tabbar|notice|study)\.js(?:\?v=[^"']*)?\1|(["'])\/(site|theme)\.css(?:\?v=[^"']*)?\3/g;
 const versioned = html => html.replace(SHARED_RE, (m, q1, js, q2, css) => js ? q1 + '/' + js + '.js?v=' + VER['/' + js + '.js'] + q1 : q2 + '/' + css + '.css?v=' + VER['/' + css + '.css'] + q2);
 const BODY = {};
 for (const [k, [body, type]] of Object.entries(PAGES)) BODY[k] = type === HTML ? versioned(body) : body;
@@ -304,6 +306,8 @@ function permSet(user, env) {
   if (role === 'top') return new Set(TOP_PERMS);
   let list = []; try { list = JSON.parse(user.perms || '[]'); } catch { list = []; } return new Set(cleanPerms(list));
 }
+// ⚡ Neon Rush is archived: admins, plus anyone Beau lets in
+const canArcade = (user, env) => !!user && (isAdmin(user, env) || !!staffRole(user, env) || !!user.arcadeOk);
 const isAdmin = (user, env) => !!user && user.username.toLowerCase() === String(env.ADMIN_USERNAME || '').toLowerCase();
 
 const enc = new TextEncoder();
@@ -353,9 +357,9 @@ async function startSession(env, userId, url, slot = 0, days = SESSION_DAYS) {
 }
 async function currentUser(req, env, slot = slotOf(req)) {
   const token = getCookie(req, sidName(slot)); if (!token || !/^[0-9a-f]{64}$/.test(token)) return null;
-  const row = await env.DB.prepare('SELECT u.id, u.username, u.prev_name, u.role, u.perms, u.tester, u.teacher, u.focus_until, u.look, u.rewards_new, u.news_seen, u.home_chips, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?').bind(await sha256(token)).first();
+  const row = await env.DB.prepare('SELECT u.id, u.username, u.prev_name, u.role, u.perms, u.tester, u.teacher, u.focus_until, u.look, u.rewards_new, u.news_seen, u.home_chips, u.year, u.arcade_ok, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?').bind(await sha256(token)).first();
   if (!row || row.expires_at < now()) return null;
-  return { id: row.id, username: row.username, prevName: row.prev_name || null, role: row.role || null, perms: row.perms || null, tester: !!row.tester, teacher: !!row.teacher, focus_until: row.focus_until || 0, look: row.look || null, rewardsNew: row.rewards_new || null, newsSeen: row.news_seen || 0, homeChips: row.home_chips || null, tokenHash: await sha256(token) };
+  return { id: row.id, username: row.username, prevName: row.prev_name || null, role: row.role || null, perms: row.perms || null, tester: !!row.tester, teacher: !!row.teacher, focus_until: row.focus_until || 0, look: row.look || null, rewardsNew: row.rewards_new || null, newsSeen: row.news_seen || 0, homeChips: row.home_chips || null, year: row.year === 8 || row.year === 9 ? row.year : null, arcadeOk: !!row.arcade_ok, tokenHash: await sha256(token) };
 }
 // 🎉 look for newly unlocked rewards (at most every 90 seconds per person): after saving answers and while studying.
 // Same numbers as the profile, minus leaderboard ranks (those unlock when the profile or leaderboard is opened).
@@ -423,8 +427,9 @@ async function handleApi(req, env, url) {
     if (made.results.length >= 1 + ((allow.results[0] || {}).extra || 0)) return err(403, 'An account has already been made on this laptop (' + made.results.map(r => r.username).join(', ') + '). Log in to it instead. If you need another account, ask Beau.');
     const exists = await env.DB.prepare('SELECT id FROM users WHERE username = ?').bind(username).first();
     if (exists) return err(409, 'That name is already taken. If two people share a name, add a last initial or a number (e.g. Sam Smith 2).');
+    const year = +body.year === 8 || +body.year === 9 ? +body.year : null; // 🎓 the year they picked on the sign-up form
     const salt = randomHex(16); const hash = await hashPassword(password, salt);
-    const res = await env.DB.prepare('INSERT INTO users (username, pass_hash, salt, created_at, last_login, login_count, last_seen, made_on) VALUES (?, ?, ?, ?, ?, 1, ?, ?)').bind(username, hash, salt, now(), now(), now(), dev).run();
+    const res = await env.DB.prepare('INSERT INTO users (username, pass_hash, salt, created_at, last_login, login_count, last_seen, made_on, year) VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?)').bind(username, hash, salt, now(), now(), now(), dev, year).run();
     await seenOn(env, res.meta.last_row_id, dev);
     await env.DB.batch([env.DB.prepare('INSERT INTO rate_hits (k, at) VALUES (?, ?)').bind('signup:' + ik, now()), env.DB.prepare('INSERT INTO rate_hits (k, at) VALUES (?, ?)').bind('signupday:' + ik, now())]);
     const cookie = await startSession(env, res.meta.last_row_id, url, slotOf(req));
@@ -473,9 +478,17 @@ async function handleApi(req, env, url) {
   if (path === '/api/me' && method === 'GET') {
     if (!user) return err(401, 'Not logged in');
     if (!isAdmin(user, env)) await seenOn(env, user.id, deviceOf_(req));
-    const [rows, yr] = await env.DB.batch([env.DB.prepare('SELECT subject, updated_at FROM progress WHERE user_id = ?').bind(user.id), env.DB.prepare("SELECT value FROM settings WHERE key = 'year'")]);
-    const year = (() => { const v = yr.results[0] && +yr.results[0].value; return v >= 7 && v <= 12 ? v : 8; })();
-    return json({ year, username: user.username, prevName: user.prevName, admin: isAdmin(user, env), role: staffRole(user, env), perms: [...permSet(user, env)], tester: user.tester, teacher: user.teacher, homeChips: (() => { try { return user.homeChips ? JSON.parse(user.homeChips) : null; } catch { return null; } })(), subjects: Object.fromEntries(rows.results.map(r => [r.subject, r.updated_at])) });
+    const rows = await env.DB.prepare('SELECT subject, updated_at FROM progress WHERE user_id = ?').bind(user.id).all();
+    const staffish = isAdmin(user, env) || !!user.teacher;
+    return json({ year: user.year, needYear: !user.year && !staffish, arcade: canArcade(user, env), username: user.username, prevName: user.prevName, admin: isAdmin(user, env), role: staffRole(user, env), perms: [...permSet(user, env)], tester: user.tester, teacher: user.teacher, homeChips: (() => { try { return user.homeChips ? JSON.parse(user.homeChips) : null; } catch { return null; } })(), subjects: Object.fromEntries((rows.results || []).map(r => [r.subject, r.updated_at])) });
+  }
+  // 🎓 pick (or change) your own school year
+  if (path === '/api/me/year' && method === 'POST') {
+    if (!user) return err(401, 'Not logged in');
+    let b; try { b = await readJson(req); } catch { return err(400, 'Bad request'); }
+    const y = +b.year; if (y !== 8 && y !== 9) return err(400, 'Pick Year 8 or Year 9.');
+    await env.DB.prepare('UPDATE users SET year = ? WHERE id = ?').bind(y, user.id).run();
+    return json({ ok: true, year: y });
   }
   if (path === '/api/logout' && method === 'POST') {
     if (user) await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(user.tokenHash).run();
@@ -486,7 +499,7 @@ async function handleApi(req, env, url) {
   if (path === '/api/live' && method === 'GET') {
     const out = { now: now(), notice: await liveNotice(env), study: null, chat: null, me: null };
     if (user) {
-      out.me = { name: user.username, admin: isAdmin(user, env), role: staffRole(user, env), tester: !!user.tester, look: lookView(user.look) };
+      out.me = { name: user.username, admin: isAdmin(user, env), role: staffRole(user, env), tester: !!user.tester, teacher: !!user.teacher, year: user.year, arcade: canArcade(user, env), look: lookView(user.look) };
       out.study = await studyPayload(env, user);
       out.news = { latest: await latestNewsId(env), seen: user.newsSeen || 0 }; // 📰 red dot when there's news you haven't seen
       out.chat = await liveChat(env, user);
@@ -507,7 +520,7 @@ async function handleApi(req, env, url) {
   // 🎉 the reward pop-ups have been shown
   // 📈 answer log, your stats, My mistakes and the 🎯 daily challenge
   const insight = await handleInsights(req, env, url, user); if (insight) return insight;
-  if (path.startsWith('/api/arcade/')) { const ar = await handleArcade(req, env, url, user); if (ar) return ar; } // 🕹️ just for fun: never touches points or study time
+  if (path.startsWith('/api/arcade/')) { if (!canArcade(user, env)) return err(403, 'Neon Rush is put away for now. Only people Beau lets in can play it.'); const ar = await handleArcade(req, env, url, user); if (ar) return ar; } // 🕹️ just for fun: never touches points or study time
   const nws = await handleNews(req, env, url, user); if (nws) return nws; // 📰 News and 🏠 home shortcuts
   if (path === '/api/rewards/seen' && method === 'POST') { await env.DB.prepare('UPDATE users SET rewards_new = NULL WHERE id = ?').bind(user.id).run(); return json({ ok: true }); }
   // 🎨 choose your picture, frame and title (only from what you've unlocked)
@@ -998,7 +1011,7 @@ async function handleTeacher(req, env, url, user) {
       if (!tu) return err(404, 'That teacher isn’t there any more.');
       tid = tu.id; tname = tu.username; viewing = true;
     }
-    const st = (await env.DB.prepare('SELECT u.id, u.username, u.last_seen, u.created_at FROM teacher_students ts JOIN users u ON u.id = ts.student_id WHERE ts.teacher_id = ? ORDER BY u.username COLLATE NOCASE').bind(tid).all()).results;
+    const st = (await env.DB.prepare('SELECT u.id, u.username, u.last_seen, u.created_at, u.year FROM teacher_students ts JOIN users u ON u.id = ts.student_id WHERE ts.teacher_id = ? ORDER BY u.username COLLATE NOCASE').bind(tid).all()).results;
     if (!st.length) return json({ now: t, teacher: tname, viewing, students: [] });
     const ids = st.map(x => x.id), ph = ids.map(() => '?').join(',');
     const [days, prog, ans] = await env.DB.batch([
@@ -1007,7 +1020,7 @@ async function handleTeacher(req, env, url, user) {
       env.DB.prepare('SELECT user_id, COUNT(*) AS n, SUM(ok) AS c FROM answers WHERE at > ? AND user_id IN (' + ph + ') GROUP BY user_id').bind(t - 7 * 86400, ...ids)
     ]);
     const students = st.map(u => { const s = studentSummary(u, days.results.filter(r => r.user_id === u.id), prog.results.filter(r => r.user_id === u.id), t); delete s.last14; delete s.topics;
-      const a = ans.results.find(r => r.user_id === u.id); s.wkQ = a ? a.n : 0; s.wkC = a ? a.c || 0 : 0; return s; });
+      const a = ans.results.find(r => r.user_id === u.id); s.year = u.year || null; s.wkQ = a ? a.n : 0; s.wkC = a ? a.c || 0 : 0; return s; });
     return json({ now: t, teacher: tname, viewing, students });
   }
   const sm = path.match(/^\/api\/teacher\/student\/(\d+)$/);
@@ -1029,6 +1042,13 @@ async function handleTeacher(req, env, url, user) {
       WHERE u.username LIKE ?1 ESCAPE '\\' AND u.id != ?2 AND u.teacher = 0 AND u.username != ?3 COLLATE NOCASE ORDER BY u.username COLLATE NOCASE LIMIT 15`).bind('%' + esc + '%', me, String(env.ADMIN_USERNAME || '')).all();
     return json({ people: rows.results.map(r => ({ id: r.id, name: r.username, subject: r.last_subject, inClass: !!r.inClass })) });
   }
+  if (path === '/api/teacher/set-year' && method === 'POST') { // 🎓 fix the year of a student in your class
+    let b; try { b = await readJson(req); } catch { return err(400, 'Bad request'); }
+    const id = +b.id || 0, y = +b.year; if (y !== 8 && y !== 9) return err(400, 'Pick Year 8 or Year 9.');
+    if (!await env.DB.prepare('SELECT 1 FROM teacher_students WHERE teacher_id = ? AND student_id = ?').bind(me, id).first()) return err(404, 'That student isn’t in your class.');
+    await env.DB.prepare('UPDATE users SET year = ? WHERE id = ?').bind(y, id).run();
+    return json({ ok: true, year: y });
+  }
   if ((path === '/api/teacher/add' || path === '/api/teacher/remove') && method === 'POST') {
     let b; try { b = await readJson(req); } catch { return err(400, 'Bad request'); }
     const id = +b.id || 0;
@@ -1045,7 +1065,7 @@ async function handleTeacher(req, env, url, user) {
 
 // which permission each admin page needs (anything not listed here is Beau's alone)
 const NEEDS = [[/^\/api\/admin\/chat\//, 'chats'], [/^\/api\/admin\/(study|study-all)$/, ['studyOn', 'studyOff']], [/^\/api\/admin\/(feedback|feedback-status)$/, 'feedback'], [/^\/api\/admin\/news(\/|$)/, 'news'],
-  [/^\/api\/admin\/rename$/, 'names'], [/^\/api\/admin\/exams$/, 'exams'], [/^\/api\/admin\/(surveys|survey-delete|problems)$/, 'ratings'], [/^\/api\/admin\/broadcast(\/stop)?$/, 'broadcast'],
+  [/^\/api\/admin\/(rename|set-year)$/, 'names'], [/^\/api\/admin\/exams$/, 'exams'], [/^\/api\/admin\/(surveys|survey-delete|problems)$/, 'ratings'], [/^\/api\/admin\/broadcast(\/stop)?$/, 'broadcast'],
   [/^\/api\/admin\/(insights|student-search|student\/\d+|user\/\d+)$/, 'people', 'GET']];
 async function handleAdmin(req, env, path, method, me, role = 'owner', P = new Set()) {
   const t = now(), today = dayKey(t), url = new URL(req.url);
@@ -1070,7 +1090,7 @@ async function handleAdmin(req, env, path, method, me, role = 'owner', P = new S
   if (path === '/api/admin/overview' && method === 'GET') {
     const since30 = dayKey(t - 29 * 86400), since7 = dayKey(t - 6 * 86400);
     const [users, perUser, perUser7, today_, visits, daily, signups, progress, sciProgress, unlockRows, codeCount, fbCount] = await env.DB.batch([
-      env.DB.prepare('SELECT id, username, created_at, last_login, login_count, last_seen, last_subject, in_stats, chat_muted, chat_access, chat_req, role, perms, tester, teacher FROM users ORDER BY last_seen DESC'),
+      env.DB.prepare('SELECT id, username, created_at, last_login, login_count, last_seen, last_subject, in_stats, chat_muted, chat_access, chat_req, role, perms, tester, teacher, year, arcade_ok FROM users ORDER BY last_seen DESC'),
       env.DB.prepare('SELECT user_id, SUM(seconds) AS s FROM daily GROUP BY user_id'),
       env.DB.prepare('SELECT user_id, SUM(seconds) AS s FROM daily WHERE day >= ? GROUP BY user_id').bind(since7),
       env.DB.prepare('SELECT user_id, SUM(seconds) AS s FROM daily WHERE day = ? GROUP BY user_id').bind(today),
@@ -1093,7 +1113,7 @@ async function handleAdmin(req, env, path, method, me, role = 'owner', P = new S
       let sdata = null; try { sdata = spr[u.id] ? JSON.parse(spr[u.id].data) : null; } catch { /* bad row */ }
       return { id: u.id, name: u.username, joined: u.created_at, lastLogin: u.last_login, logins: u.login_count, lastSeen: u.last_seen, lastSubject: u.last_subject,
         online: t - u.last_seen <= 120 && !!u.last_subject, totalSeconds: (all[u.id] || {}).s || 0, weekSeconds: (wk[u.id] || {}).s || 0, todaySeconds: (td[u.id] || {}).s || 0,
-        visits: (vs[u.id] || {}).n || 0, device: (vs[u.id] || {}).device || null, maths: mathsStats(data), science: mathsStats(sdata), unlocked: unlockRows.results.some(r => r.user_id === u.id), inStats: !left.has(u.id), chatMuted: !!u.chat_muted, chatAccess: !!u.chat_access, chatReq: !!u.chat_req, role: u.role || null, perms: (() => { try { return u.perms ? JSON.parse(u.perms) : []; } catch { return []; } })(), tester: !!u.tester, teacher: !!u.teacher, admin: u.username.toLowerCase() === String(env.ADMIN_USERNAME || '').toLowerCase() };
+        visits: (vs[u.id] || {}).n || 0, device: (vs[u.id] || {}).device || null, maths: mathsStats(data), science: mathsStats(sdata), unlocked: unlockRows.results.some(r => r.user_id === u.id), inStats: !left.has(u.id), chatMuted: !!u.chat_muted, chatAccess: !!u.chat_access, chatReq: !!u.chat_req, role: u.role || null, perms: (() => { try { return u.perms ? JSON.parse(u.perms) : []; } catch { return []; } })(), tester: !!u.tester, teacher: !!u.teacher, year: u.year || null, arcadeOk: !!u.arcade_ok, admin: u.username.toLowerCase() === String(env.ADMIN_USERNAME || '').toLowerCase() };
     });
     const signupDays = {}; signups.results.forEach(r => { const d = dayKey(r.created_at); signupDays[d] = (signupDays[d] || 0) + 1; });
     const counted = daily.results.filter(r => !left.has(r.user_id));
@@ -1308,6 +1328,10 @@ async function handleAdmin(req, env, path, method, me, role = 'owner', P = new S
     await env.DB.prepare('UPDATE broadcasts SET ends_at = ?, stopped_at = ? WHERE ends_at > ?').bind(t, t, t).run();
     await liveNotice(env, true); return json({ ok: true });
   }
+  if (path === '/api/admin/arcade' && method === 'GET') {
+    const rows = await env.DB.prepare('SELECT id, username FROM users WHERE arcade_ok = 1 ORDER BY username COLLATE NOCASE').all();
+    return json({ allowed: rows.results.map(r => ({ id: r.id, name: r.username })) });
+  }
   if (method !== 'POST') return err(404, 'Not found');
   let body; try { body = await readJson(req); } catch { return err(400, 'Bad request'); }
   const id = +body.id; if (!Number.isInteger(id)) return err(400, 'Bad request');
@@ -1348,6 +1372,19 @@ async function handleAdmin(req, env, path, method, me, role = 'owner', P = new S
     if (!await env.DB.prepare('SELECT id FROM users WHERE id = ?').bind(id).first()) return err(404, 'No such user');
     const r = await env.DB.prepare('INSERT INTO messages (user_id, from_admin, body, created_at) VALUES (?, 1, ?, ?)').bind(id, text, t).run();
     return json({ ok: true, id: r.meta.last_row_id }, 201);
+  }
+  // 🎓 fix a student's year
+  if (path === '/api/admin/set-year') {
+    const y = body.year === null ? null : +body.year; if (y !== null && y !== 8 && y !== 9) return err(400, 'Pick Year 8 or Year 9.');
+    const r = await env.DB.prepare('UPDATE users SET year = ? WHERE id = ?').bind(y, id).run();
+    if (!r.meta.changes) return err(404, 'No such user');
+    return json({ ok: true, year: y });
+  }
+  // ⚡ let someone play Neon Rush (Beau only: it isn't in NEEDS)
+  if (path === '/api/admin/arcade-allow') {
+    const r = await env.DB.prepare('UPDATE users SET arcade_ok = ? WHERE id = ?').bind(body.ok ? 1 : 0, id).run();
+    if (!r.meta.changes) return err(404, 'No such user');
+    return json({ ok: true });
   }
   if (path === '/api/admin/set-stats') {
     const r = await env.DB.prepare('UPDATE users SET in_stats = ? WHERE id = ?').bind(body.inStats ? 1 : 0, id).run();

@@ -203,6 +203,12 @@
         <div id="codeOut" role="status"></div>
         <div class="have" id="have"></div>
       </div>
+      <div class="card stack" id="yearSet">
+        <h2 style="margin:0;font-size:1.3rem">🎓 Your year</h2>
+        <p class="small muted" style="margin:0">Decides which subjects you see on the Home page and which leaderboard you’re on. Your points, streak and rewards stay the same if you change it.</p>
+        <div class="pref"><div><b>I’m in</b><span class="small muted" id="ysNow"></span></div><div class="seg" id="pfYear"><button type="button" data-v="8">Year 8</button><button type="button" data-v="9">Year 9</button></div></div>
+        <span class="small" id="ysMsg" role="status"></span>
+      </div>
       <div class="card stack" id="acctSettings">
         <h2 style="margin:0;font-size:1.3rem">🔐 Account</h2>
         <div class="grid2">
@@ -404,7 +410,7 @@
       if (!M.chats.length) cv.appendChild(el('p', 'small muted', 'No friend chats yet. Add a friend; once you both agree and Beau approves, your chat shows up here.'));
       $('#nMsg').hidden = !unread; $('#nMsg').textContent = unread;
     }
-    { const tb = params.get('tab'); if (tb === 'messages' && d.messages) show('msg'); else if (tb === 'customise') show('cz'); else if (tb === 'settings') show('set'); }
+    { const tb = params.get('tab') || ({ '#settings': 'settings', '#messages': 'messages', '#customise': 'customise' })[location.hash]; if (tb === 'messages' && d.messages) show('msg'); else if (tb === 'customise') show('cz'); else if (tb === 'settings') show('set'); if (location.hash === '#mistakes') setTimeout(() => { const m = $('#mistakes'); if (m && !m.hidden) m.scrollIntoView({ block: 'start' }); }, 600); }
   }
   $('#codeForm').onsubmit = async e => {
     e.preventDefault(); const out = $('#codeOut'), code = $('#codeIn').value.trim(); out.replaceChildren(); if (!code) return;
@@ -471,6 +477,20 @@
 })();
 </script>
 <script>
+/* 🎓 your year */
+(async function () {
+  const $ = s => document.querySelector(s), box = $('#pfYear'); if (!box) return;
+  let me = null; try { const r = await fetch('/api/me', { credentials: 'same-origin' }); if (r.ok) me = await r.json(); } catch (e) { /* offline */ }
+  if (!me || me.admin || me.teacher) { $('#yearSet').hidden = true; return; }
+  const mark = v => { box.querySelectorAll('button').forEach(b => { const on = +b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); $('#ysNow').textContent = v ? 'Year ' + v : 'Not picked yet'; };
+  mark(me.year);
+  box.querySelectorAll('button').forEach(b => b.onclick = async () => {
+    const v = +b.dataset.v; $('#ysMsg').textContent = 'Saving…';
+    const r = await fetch('/api/me/year', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ year: v }) });
+    const d = await r.json().catch(() => ({})); $('#ysMsg').textContent = r.ok ? '✅ Saved: you’re in Year ' + v + '.' : (d.error || 'Couldn’t save. Try again.');
+    if (r.ok) { mark(v); if (window.ecLive) window.ecLive(true); }
+  });
+})();
 /* ⚙️ Account settings (moved here from the home page): change password, delete account */
 (function () {
   const $ = s => document.querySelector(s), LK = { u: 'ec:username', p: 'ec:password' };

@@ -23,7 +23,7 @@ table.cls th{font-size:.8125rem;letter-spacing:.05em;text-transform:uppercase;co
 table.cls tbody tr{cursor:pointer}table.cls tbody tr:hover{background:var(--accent-soft)}
 table.cls td.num{text-align:right}
 .weak{white-space:normal!important;min-width:180px;font-size:.875rem}
-.pill{display:inline-block;font-size:.8125rem;font-weight:600;border-radius:999px;padding:1px 8px}
+.pill{display:inline-block;font-size:.8125rem;font-weight:600;border-radius:999px;padding:1px 8px}.pill.yr{background:var(--accent-soft);color:var(--accent)}
 .pill.on{background:var(--good-soft);color:var(--good)}.pill.warn{background:var(--pen-soft,#fde8e8);color:var(--pen)}
 .list{display:flex;flex-direction:column;gap:8px}
 .row2{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--rule);border-radius:12px;padding:10px 14px;flex-wrap:wrap}
@@ -105,7 +105,7 @@ dialog::backdrop{background:rgb(0 0 0 / .45)}
     if (!cls.length) { const tr = el('tr'); const td = el('td', '', 'No students yet. Search for your students above and tap Add to class.'); td.colSpan = 11; tr.appendChild(td); tb.appendChild(tr); }
     cls.slice().sort((a, b) => b.week - a.week).forEach(s => {
       const tr = el('tr'); tr.tabIndex = 0;
-      const nm = el('td'); nm.appendChild(el('b', '', s.name)); if (s.week < 60) { nm.append(' '); nm.appendChild(el('span', 'pill warn', 'not studying')); }
+      const nm = el('td'); nm.appendChild(el('b', '', s.name)); nm.append(' '); nm.appendChild(el('span', 'pill yr', s.year ? 'Y' + s.year : 'year?')); if (s.week < 60) { nm.append(' '); nm.appendChild(el('span', 'pill warn', 'not studying')); }
       const lo = el('td', '', ago(s.lastSeen)); if (NOW - (s.lastSeen || 0) < 180) { lo.textContent = ''; lo.appendChild(el('span', 'pill on', 'online now')); }
       tr.append(nm, lo, el('td', 'num', dur(s.week)), el('td', 'num', dur(s.all)), el('td', 'num', s.streak ? '🔥 ' + s.streak : '0'),
         el('td', 'num', s.maths ? String(s.maths.answered) : '0'), el('td', 'num', pct(s.maths)), el('td', 'num', s.science ? String(s.science.answered) : '0'), el('td', 'num', pct(s.science)),
@@ -129,6 +129,11 @@ dialog::backdrop{background:rgb(0 0 0 / .45)}
     const r = await api('/api/teacher/student/' + s0.id); if (!r.ok) { b.replaceChildren(el('p', '', r.data.error || 'Couldn’t load.')); return; }
     const s = r.data.student; b.replaceChildren();
     const h = el('div', 'row'); h.style.justifyContent = 'space-between'; h.append(el('h2', '', s.name), btn('Close', 'quiet', () => dlg.close())); b.appendChild(h);
+    // 🎓 fix their year if they picked the wrong one
+    const yr = el('div', 'row'); yr.style.cssText = 'gap:8px;align-items:center'; const ym = el('span', 'small');
+    yr.appendChild(el('span', 'small muted', 'Year: ' + (s0.year ? 'Year ' + s0.year : 'not picked yet')));
+    [8, 9].forEach(y => { const bt = btn('Year ' + y, s0.year === y ? '' : 'quiet', async () => { const rr = await api('/api/teacher/set-year', 'POST', { id: s0.id, year: y }); ym.textContent = rr.ok ? '✅ Saved' : (rr.data.error || 'Couldn’t save.'); if (rr.ok) { s0.year = y; load(); } }); bt.disabled = s0.year === y; yr.appendChild(bt); });
+    yr.appendChild(ym); b.appendChild(yr);
     const st = el('div', 'stats'); st.append(stat(dur(s.week), 'last 7 days'), stat(dur(s.all), 'all time'), stat('🔥 ' + s.streak, 'day streak'), stat(ago(s.lastSeen), 'last on')); b.appendChild(st);
     const max = Math.max(1, ...s.last14.map(x => x.s)), bars = el('div', 'bars');
     s.last14.forEach((x, i) => { const c = el('div', 'b'), bar = el('i'); bar.style.height = Math.max(2, x.s / max * 100) + '%'; bar.title = x.day + ': ' + dur(x.s); c.append(bar, el('span', '', i === 13 ? 'today' : x.day.slice(8))); bars.appendChild(c); });

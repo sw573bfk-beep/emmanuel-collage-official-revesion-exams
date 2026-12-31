@@ -49,11 +49,11 @@ const ONLINE_SECS = 180; // friends count as online if seen in the last 3 minute
 const GAME_MSG = /^\[game:(\d{6}):(speed|treasure|parkour):(science|maths)\]$/; // a game invite sent from Play with friends
 
 // The leaderboard for this week (from Monday, Queensland time) or all time, and your place in it
-export async function leaderboard(env, me, range, admin, scope) {
+export async function leaderboard(env, me, range, admin, scope, year) {
   const t = now(); const dow = new Date((t + QLD) * 1000).getUTCDay();
   const from = range === 'all' ? '0000-00-00' : dayKey(t - ((dow + 6) % 7) * 86400); // Monday (Queensland time)
   const [people, mins, pts] = await env.DB.batch([
-    env.DB.prepare('SELECT id, username, in_stats, look, lb_hidden FROM users'),
+    env.DB.prepare('SELECT id, username, in_stats, look, lb_hidden, year FROM users'),
     env.DB.prepare('SELECT user_id, SUM(seconds) AS s FROM daily WHERE day >= ? GROUP BY user_id').bind(from),
     env.DB.prepare('SELECT user_id, SUM(correct) AS c, SUM(booklet) AS b, SUM(qpts) AS q FROM points_daily WHERE day >= ? GROUP BY user_id').bind(from)
   ]);
@@ -61,8 +61,8 @@ export async function leaderboard(env, me, range, admin, scope) {
   const adminName = String(env.ADMIN_USERNAME || '').toLowerCase();
   const rows = people.results.filter(u => u.in_stats && u.username.toLowerCase() !== adminName).map(u => {
     const minutes = Math.floor((M[u.id] || 0) / 60), correct = (P[u.id] || {}).c || 0, booklet = (P[u.id] || {}).b || 0, qpts = (P[u.id] || {}).q || 0;
-    return { id: u.id, name: u.username, look: lookView(u.look), minutes, correct, booklet, qpts, points: minutes + qpts + booklet, hidden: !!u.lb_hidden }; // right answers: 1-5 points each by difficulty
-  }).filter(r => r.points > 0 && (!r.hidden || r.id === me || admin)).sort((a, b) => b.points - a.points || b.minutes - a.minutes || a.name.localeCompare(b.name));
+    return { id: u.id, name: u.username, year: u.year || null, look: lookView(u.look), minutes, correct, booklet, qpts, points: minutes + qpts + booklet, hidden: !!u.lb_hidden }; // right answers: 1-5 points each by difficulty
+  }).filter(r => r.points > 0 && (!r.hidden || r.id === me || admin) && (!year || r.year === year)).sort((a, b) => b.points - a.points || b.minutes - a.minutes || a.name.localeCompare(b.name));
   if (scope === 'friends') { // 👥 just you and your friends
     const fr = await env.DB.prepare("SELECT CASE WHEN a = ?1 THEN b ELSE a END AS f FROM dm_threads WHERE status = 'active' AND (a = ?1 OR b = ?1)").bind(me).all();
     const ids = new Set(fr.results.map(r => r.f)); ids.add(me);
@@ -74,9 +74,9 @@ export async function leaderboard(env, me, range, admin, scope) {
   const meUser = people.results.find(u => u.id === me);
   return {
     range, from, total: rows.length,
-    top: rows.slice(0, 50).map(r => ({ rank: r.rank, id: r.id, name: r.name, look: r.look, points: r.points, minutes: r.minutes, correct: r.correct, booklet: r.booklet, me: r.id === me, hidden: r.hidden })),
+    top: rows.slice(0, 50).map(r => ({ rank: r.rank, id: r.id, name: r.name, year: r.year, look: r.look, points: r.points, minutes: r.minutes, correct: r.correct, booklet: r.booklet, me: r.id === me, hidden: r.hidden })),
     me: mine ? { rank: mine.rank, points: mine.points, minutes: mine.minutes, correct: mine.correct, booklet: mine.booklet } : null,
-    leftOut: !meUser || !meUser.in_stats || admin, admin, meHidden: !!(meUser && meUser.lb_hidden), scope: scope || 'all'
+    leftOut: !meUser || !meUser.in_stats || admin, admin, year: year || null, myYear: meUser ? meUser.year || null : null, meHidden: !!(meUser && meUser.lb_hidden), scope: scope || 'all'
   };
 }
 
@@ -107,7 +107,7 @@ export async function handleCommunity(req, env, url, user) {
   const me = user.id, admin = isAdmin(user, env);
 
   /* ---------- leaderboard ---------- */
-  if (path === '/api/leaderboard' && method === 'GET') return json(await leaderboard(env, me, url.searchParams.get('range') === 'all' ? 'all' : 'week', admin, url.searchParams.get('scope') === 'friends' ? 'friends' : null));
+  if (path === '/api/leaderboard' && method === 'GET') return json(await leaderboard(env, me, url.searchParams.get('range') === 'all' ? 'all' : 'week', admin, url.searchParams.get('scope') === 'friends' ? 'friends' : null, [8, 9].includes(+url.searchParams.get('year')) ? +url.searchParams.get('year') : null)); // 🎓 Year 8 / Year 9 / everyone
   if (path === '/api/leaderboard/classes' && method === 'GET') return json(await classBoard(env, me, url.searchParams.get('range') === 'all' ? 'all' : 'week'));
 
   if (!path.startsWith('/api/chat/')) return null;

@@ -140,13 +140,13 @@
       + '.ec-prof .nb{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--pen,#b3261e);color:var(--card,#fff);font-size:.8125rem;font-weight:700}.ec-prof .nb[hidden]{display:none}'
       + '.ec-prof .car{font-size:.75rem;color:var(--muted,#555)}'
       + '.ec-prof.float{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:14px;z-index:20}@media (max-width:560px){.ec-prof .nm{display:none}.ec-prof{padding-right:8px}}'
-      + '.ec-menu{position:absolute;top:calc(60px + env(safe-area-inset-top,0px));right:14px;z-index:2450;width:min(290px,calc(100vw - 28px));background:var(--card,#fff);color:var(--ink,#111);border:1.5px solid var(--rule,#ccc);border-radius:16px;box-shadow:0 16px 40px rgb(0 0 0 / .22);padding:8px;display:flex;flex-direction:column;gap:2px}'
-      + '.ec-menu[hidden]{display:none}.ec-menu .hd{display:flex;align-items:center;gap:10px;padding:8px 10px 10px;border-bottom:1px solid var(--rule,#ddd);margin-bottom:4px}.ec-menu .hd .av{width:36px;height:36px;border-radius:50%;background:var(--accent,#2453d6);color:var(--accent-ink,#fff);display:grid;place-items:center;font-weight:800;flex:none}'
+      + '.ec-menu{position:absolute;top:calc(60px + env(safe-area-inset-top,0px));right:14px;z-index:2450;width:min(290px,calc(100vw - 28px));background:var(--card,#fff);color:var(--ink,#111);border:1.5px solid var(--rule,#ccc);border-radius:16px;box-shadow:0 16px 40px rgb(0 0 0 / .22);padding:8px;display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 90px);overflow-y:auto}'
+      + '.ec-menu .gl{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#555);padding:10px 12px 2px}.ec-menu[hidden]{display:none}.ec-menu .hd{display:flex;align-items:center;gap:10px;padding:8px 10px 10px;border-bottom:1px solid var(--rule,#ddd);margin-bottom:4px}.ec-menu .hd .av{width:36px;height:36px;border-radius:50%;background:var(--accent,#2453d6);color:var(--accent-ink,#fff);display:grid;place-items:center;font-weight:800;flex:none}'
       + '.ec-menu .hd b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ec-menu .hd small{color:var(--muted,#555)}'
       + '.ec-menu .it{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;font-size:1rem;font-weight:600;color:var(--ink,#111);background:none;border:0;border-radius:10px;padding:10px 12px;min-height:44px;text-decoration:none;cursor:pointer}'
       + '.ec-menu .it:hover,.ec-menu .it:focus-visible{background:var(--accent-soft,#e8eefc);outline:none}.ec-menu .it .ic{width:24px;text-align:center;flex:none}.ec-menu .it .nb{margin-left:auto;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--pen,#b3261e);color:var(--card,#fff);font-size:.8125rem;font-weight:700;display:inline-grid;place-items:center}'
       + '.ec-menu .it[hidden]{display:none}.ec-menu .it.out{color:var(--pen,#b3261e)}.ec-menu hr{border:0;border-top:1px solid var(--rule,#ddd);margin:4px 6px}'
-      + 'html.ec-menu-on .theme-btn.float{display:none}'
+      + 'html.ec-menu-on .theme-btn.float,html.ec-menu-on .top-tools .theme-btn{display:none}'
       + '.ec-topr{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:14px;z-index:20;display:flex;gap:8px;align-items:center}.ec-topr .ec-prof.float{position:static}'
       + '.ec-news{position:relative;display:inline-flex;align-items:center;gap:6px;font:inherit;font-weight:600;font-size:.9375rem;color:var(--ink,#111);background:var(--card,#fff);border:1.5px solid var(--rule,#ccc);border-radius:999px;padding:4px 14px;min-height:40px;text-decoration:none;white-space:nowrap}'
       + '.ec-news:hover{border-color:var(--accent,#2453d6)}.ec-news .dot{position:absolute;top:-2px;right:-2px;width:12px;height:12px;border-radius:50%;background:var(--pen,#b3261e);border:2px solid var(--card,#fff)}.ec-news .dot[hidden]{display:none}'
@@ -164,23 +164,34 @@
     const it = typeof act === 'string' ? mkEl('a', 'it') : mkEl('button', 'it'); if (typeof act === 'string') it.href = act; else { it.type = 'button'; it.onclick = act; }
     it.setAttribute('role', 'menuitem'); it.append(mkEl('span', 'ic', ic), mkEl('span', '', label)); if (extra) it.appendChild(extra); return it;
   }
+  // 👤 the menu, in groups: Study, Friends, You, (Fun), Settings and help
   function buildMenu(j) {
     const path = location.pathname, home = path === '/' || path === '/index.html', admin = !!j.me.admin, staff = admin || !!j.me.role;
     const m = mkEl('div', 'ec-menu'); m.id = 'ecMenu'; m.setAttribute('role', 'menu'); m.hidden = true;
-    const hd = mkEl('div', 'hd'), av = mkEl('span', 'av'); window.ecAv(av, j.me.look, j.me.name); const who = mkEl('div'); who.append(mkEl('b', '', j.me.name), mkEl('small', '', admin ? 'Admin' : j.me.role ? 'Helper admin' : 'Logged in')); hd.append(av, who); m.appendChild(hd);
-    if (!home) m.appendChild(menuItem('🏠', 'Home (subjects)', '/'));
-    if (!admin) m.appendChild(menuItem('👤', 'My profile', '/me/'));
-    if (staff) m.appendChild(menuItem('🛠️', 'Admin dashboard', '/admin/'));
+    const yr = j.me.year ? 'Year ' + j.me.year : j.me.teacher ? 'Teacher' : '';
+    const hd = mkEl('div', 'hd'), av = mkEl('span', 'av'); window.ecAv(av, j.me.look, j.me.name); const who = mkEl('div'); who.append(mkEl('b', '', j.me.name), mkEl('small', '', admin ? 'Admin' : j.me.role ? 'Helper admin' + (yr ? ' · ' + yr : '') : yr ? yr + ' · logged in' : 'Logged in')); hd.append(av, who); m.appendChild(hd);
+    const grp = t => m.appendChild(mkEl('div', 'gl', t));
+    grp('Study');
+    if (!home) m.appendChild(menuItem('🏠', 'Home (your subjects)', '/'));
+    m.appendChild(menuItem('🔍', 'Search', home ? () => { closeMenu(); const i = document.getElementById('srch'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } } : '/?search=1'));
     m.appendChild(menuItem('⚡', 'Daily challenge', '/challenge/'));
+    m.appendChild(menuItem('⏲️', 'Study timer', () => { closeMenu(); if (window.ecTimer) window.ecTimer.open(); }));
+    const fo = menuItem('🎯', 'Focus mode', () => { closeMenu(); const f = document.getElementById('ecFocusBtn'); if (f) f.click(); }); fo.id = 'ecMenuFocus'; fo.hidden = true; m.appendChild(fo);
+    m.appendChild(menuItem('📦', 'Old Year 8 revision', '/#archive'));
+    grp('Friends');
     m.appendChild(menuItem('🏆', 'Leaderboard', '/leaderboard/'));
     const cn = mkEl('span', 'nb'); cn.hidden = true; cn.id = 'ecMenuChatN'; m.appendChild(menuItem('💬', 'Chat', '/chat/', cn));
     m.appendChild(menuItem('🎮', 'Play with friends', '/play/'));
-    m.appendChild(menuItem('⚡', 'Neon Rush (game)', '/arcade/'));
-    m.appendChild(menuItem('💡', 'Feedback', '/feedback/'));
-    m.appendChild(mkEl('hr'));
+    grp('You');
+    if (!admin) m.appendChild(menuItem('👤', 'My profile', '/me/'));
+    if (j.me.teacher) m.appendChild(menuItem('🧑‍🏫', 'My class', '/teacher/'));
+    if (staff) m.appendChild(menuItem('🛠️', 'Admin dashboard', '/admin/'));
+    m.appendChild(menuItem('📰', 'News', '/news/'));
+    if (j.me.arcade) { grp('Fun'); m.appendChild(menuItem('🕹️', 'Neon Rush', '/arcade/')); } // ⚡ put away: admins and people Beau lets in
+    grp('Settings and help');
     const hp = menuItem('❓', 'Help for this page', () => { closeMenu(); if (window.ecHelp) window.ecHelp.open(); }); hp.id = 'ecMenuHelp'; m.appendChild(hp);
-    m.appendChild(menuItem('⏲️', 'Study timer', () => { closeMenu(); if (window.ecTimer) window.ecTimer.open(); }));
-    const fo = menuItem('🎯', 'Focus mode', () => { closeMenu(); const f = document.getElementById('ecFocusBtn'); if (f) f.click(); }); fo.id = 'ecMenuFocus'; fo.hidden = true; m.appendChild(fo);
+    m.appendChild(menuItem('💡', 'Feedback', '/feedback/'));
+    if (!admin) m.appendChild(menuItem('⚙️', 'Settings', '/me/#settings'));
     const dk = menuItem(isDark() ? '☀️' : '🌙', isDark() ? 'Light mode' : 'Dark mode', () => { const t = isDark() ? 'light' : 'dark'; apply(t); try { localStorage.setItem(KEY, t); } catch (e) { /* storage blocked */ } const b = document.querySelector('.theme-btn'); if (b) label(b); dk.querySelector('.ic').textContent = isDark() ? '☀️' : '🌙'; dk.lastChild.textContent = isDark() ? 'Light mode' : 'Dark mode'; });
     m.appendChild(dk);
     const inst = menuItem('📲', 'Install the app', () => { closeMenu(); installApp(); }); inst.id = 'ecMenuInstall'; inst.hidden = standalone() || !(window.ecInstallPrompt || isIOS()); m.appendChild(inst);
@@ -230,19 +241,19 @@
     profileCss();
     if (!document.getElementById('ecProfile')) {
       const sub = path.startsWith('/maths') ? '?from=maths' : path.startsWith('/science') ? '?from=science' : '';
-      const a = document.createElement(SUBJECT_PAGE ? 'a' : 'button'); a.id = 'ecProfile'; a.className = 'ec-prof';
-      if (SUBJECT_PAGE) { a.href = j.me.admin ? '/admin/' : '/me/' + sub; a.title = j.me.admin ? 'Admin dashboard' : 'My profile: stats, friends and messages'; }
+      const a = document.createElement(false ? 'a' : 'button'); a.id = 'ecProfile'; a.className = 'ec-prof';
+      if (false) { a.href = j.me.admin ? '/admin/' : '/me/' + sub; a.title = j.me.admin ? 'Admin dashboard' : 'My profile: stats, friends and messages'; }
       else { a.type = 'button'; a.setAttribute('aria-haspopup', 'menu'); a.setAttribute('aria-expanded', 'false'); a.setAttribute('aria-controls', 'ecMenu'); a.title = 'Menu: profile, leaderboard, chat and more'; a.onclick = toggleMenu; }
-      a.innerHTML = '<span class="av" aria-hidden="true"></span><span class="nm"></span><span class="nb" hidden></span>' + (SUBJECT_PAGE ? '' : '<span class="car" aria-hidden="true">▾</span>');
-      window.ecAv(a.querySelector('.av'), j.me.look, j.me.name); a.querySelector('.nm').textContent = SUBJECT_PAGE ? (j.me.admin ? 'Dashboard' : 'Profile') : 'Menu';
+      a.innerHTML = '<span class="av" aria-hidden="true"></span><span class="nm"></span><span class="nb" hidden></span>' + (false ? '' : '<span class="car" aria-hidden="true">▾</span>');
+      window.ecAv(a.querySelector('.av'), j.me.look, j.me.name); a.querySelector('.nm').textContent = false ? (j.me.admin ? 'Dashboard' : 'Profile') : 'Menu';
       a.classList.add('float'); // always the top right corner of the page, with 📰 News next to it
       const wrap = document.createElement('div'); wrap.className = 'ec-topr'; wrap.id = 'ecTopRight';
       const nw = document.createElement('a'); nw.id = 'ecNews'; nw.className = 'ec-news'; nw.href = '/news/'; nw.innerHTML = '<span aria-hidden="true">📰</span><span class="nt">News</span><span class="dot" hidden></span>';
       wrap.append(nw, a); document.body.appendChild(wrap);
-      if (!SUBJECT_PAGE) { document.body.appendChild(buildMenu(j)); root.classList.add('ec-menu-on'); buildTabs(j); }
+      if (!false) { document.body.appendChild(buildMenu(j)); root.classList.add('ec-menu-on'); buildTabs(j); }
     }
     const a = document.getElementById('ecProfile'), c = j.chat, n = c ? (c.admin ? c.beau : c.requests + c.unreadDm + c.beau) : 0, nb = a.querySelector('.nb');
-    nb.hidden = !n; nb.textContent = n > 99 ? '99+' : n; a.setAttribute('aria-label', (SUBJECT_PAGE ? (j.me.admin ? 'Admin dashboard' : 'My profile') : 'Menu') + (n ? ', ' + n + ' new' : ''));
+    nb.hidden = !n; nb.textContent = n > 99 ? '99+' : n; a.setAttribute('aria-label', (false ? (j.me.admin ? 'Admin dashboard' : 'My profile') : 'Menu') + (n ? ', ' + n + ' new' : ''));
     const nd = document.querySelector('#ecNews .dot'), fresh = !!(j.news && j.news.latest > j.news.seen) && !location.pathname.startsWith('/news');
     if (nd) { nd.hidden = !fresh; document.getElementById('ecNews').setAttribute('aria-label', fresh ? 'News: something new' : 'News'); }
     msgPop(j);
@@ -292,6 +303,18 @@
     document.body.appendChild(f);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', foot); else foot();
+  // 📦 the Maths, Science and English pages are last year's Year 8 packs now: say so at the top
+  const archived = () => {
+    if (!SUBJECT_PAGE || document.getElementById('ecArchived')) return;
+    const top = document.querySelector('header .top, header, main .top'); if (!top) return;
+    const st = document.createElement('style');
+    st.textContent = '.ec-arch{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:1180px;margin:10px auto 0;padding:10px 14px;border-radius:12px;background:var(--warn-soft,#fff4dc);border:1.5px solid var(--warn,#b26a00);color:var(--ink,#111);font-size:.9375rem}.ec-arch b{white-space:nowrap}.ec-arch a{font-weight:700;color:inherit;white-space:nowrap}@media (max-width:560px){.ec-arch .long{display:none}.ec-arch{padding:8px 12px;margin:8px 10px 0}}';
+    document.head.appendChild(st);
+    const d = document.createElement('div'); d.id = 'ecArchived'; d.className = 'ec-arch'; d.setAttribute('role', 'note');
+    d.innerHTML = '<span aria-hidden="true">📦</span><span><b>Old Year 8 revision (2026).</b><span class="long"> This is last year’s pack, kept so you can still use it. Your progress here is saved.</span></span><a href="/">Your subjects →</a>';
+    top.insertAdjacentElement('afterend', d);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', archived); else archived();
   // ← Home: the same easy-to-find button at the top of every page except Home, the subjects and the admin page
   const back = () => {
     const path = location.pathname; if (path === '/' || path === '/index.html' || SUBJECT_PAGE || path.startsWith('/admin') || document.getElementById('ecBack')) return;
